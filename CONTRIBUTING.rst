@@ -144,13 +144,14 @@ Run the basic test suite with pytest:
     > make test
 
 The backend tests build the images from source with ``compose.dev.yml``,
-for the Python version running the tests, and reload code changes. CI tests
-the ``ghcr.io/taradix/tarameteo-*`` images tagged ``IMAGE_TAG`` instead, as
-they will be published:
+for the Python version running the tests, and reload code changes. With
+``IMAGE_TAG`` set, as in CI, they test the prebuilt
+``ghcr.io/taradix/tarameteo-*`` images with that tag instead, as they will
+be published:
 
 .. code-block:: text
 
-    > TARAMETEO_DEV=0 IMAGE_TAG=test make -C backend test
+    > IMAGE_TAG=test make -C backend test
 
 
 Checking the syntax

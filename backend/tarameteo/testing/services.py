@@ -26,7 +26,7 @@ def env_vars():
 
     return {
         "CA_TOKEN": "test",
-        "IMAGE_TAG": os.environ.get("IMAGE_TAG", "test"),
+        "IMAGE_TAG": os.environ.get("IMAGE_TAG") or "test",
         "INFLUX_PASSWORD": "testtest",  # must be between 8 and 72 characters long
         "INFLUX_TOKEN": "test",
         "MQTT_PASSWORD": "test",
@@ -51,10 +51,10 @@ def env_file(env_vars, request):
 
 @pytest.fixture(scope="session")
 def compose_server(env_file, process, request):
-    """Compose server built from source, or for prebuilt images with TARAMETEO_DEV=0."""
+    """Compose server built from source, or for the prebuilt images tagged IMAGE_TAG."""
     root = find_compose_files(request.config.rootdir)[0].parent
     names = ["compose.yml", "compose.test.yml"]
-    if os.environ.get("TARAMETEO_DEV", "1") != "0":
+    if not os.environ.get("IMAGE_TAG"):
         names.append("compose.dev.yml")
     return partial(
         ComposeServer,

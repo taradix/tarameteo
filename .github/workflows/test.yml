@@ -110,7 +110,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       IMAGE_TAG: ${{ github.sha }}
-      TARAMETEO_DEV: "0"
     strategy:
       matrix:
         include:
@@ -139,7 +138,7 @@ jobs:
 
       - name: Save images
         if: matrix.publish
-        run: docker save -o images.tar $(docker compose -f compose.yml -f compose.dev.yml config --images | grep ^ghcr.io/ | sort -u)
+        run: docker save -o images.tar $(docker compose config --images | grep ^ghcr.io/ | sort -u)
 
       - name: Upload images
         if: matrix.publish
