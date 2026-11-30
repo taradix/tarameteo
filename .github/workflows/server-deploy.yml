@@ -6,11 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Manual runs only redeploy a commit whose images were already published.
-  # Roll back with git revert.
+  # Manual runs redeploy the branch head. Roll back with git revert.
   server-deploy:
-    permissions:
-      contents: read
-      packages: write
-    uses: taradix/.github/.github/workflows/server-deploy.yml@5e04b19f303bedc24fb8963d3b1710872d38ee9d # v1
+    uses: taradix/.github/.github/workflows/server-deploy.yml@build-once
     secrets: inherit
