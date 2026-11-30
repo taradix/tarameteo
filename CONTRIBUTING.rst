@@ -147,11 +147,12 @@ The backend tests build the images from source with ``compose.dev.yml``,
 for the Python version running the tests, and reload code changes. With
 ``IMAGE_TAG`` set, as in CI, they test the prebuilt
 ``ghcr.io/taradix/tarameteo-*`` images with that tag instead, as they will
-be published:
+be published. Local builds are tagged ``dev``, so this tests the images of
+the last build:
 
 .. code-block:: text
 
-    > IMAGE_TAG=test make -C backend test
+    > IMAGE_TAG=dev make -C backend test
 
 
 Checking the syntax

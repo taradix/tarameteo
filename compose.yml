@@ -10,7 +10,7 @@ include:
 
 services:
   api:
-    image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-latest}
+    image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-dev}
     depends_on:
       ca:
         condition: service_healthy
@@ -56,7 +56,7 @@ services:
     healthcheck: *http-healthcheck
 
   ca:
-    image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-latest}
+    image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-dev}
     depends_on:
       ca-init:
         condition: service_completed_successfully
@@ -75,7 +75,7 @@ services:
     healthcheck: *http-healthcheck
 
   ca-init:
-    image: ghcr.io/taradix/tarameteo-ca:${IMAGE_TAG:-latest}
+    image: ghcr.io/taradix/tarameteo-ca:${IMAGE_TAG:-dev}
     volumes:
       - ca-tls:/tls
     environment:
@@ -84,7 +84,7 @@ services:
     restart: no
 
   ca-publish:
-    image: ghcr.io/taradix/tarameteo-ca:${IMAGE_TAG:-latest}
+    image: ghcr.io/taradix/tarameteo-ca:${IMAGE_TAG:-dev}
     depends_on:
       ca-init:
         condition: service_completed_successfully
@@ -95,7 +95,7 @@ services:
     restart: no
 
   frontend:
-    image: ghcr.io/taradix/tarameteo-frontend:${IMAGE_TAG:-latest}
+    image: ghcr.io/taradix/tarameteo-frontend:${IMAGE_TAG:-dev}
     depends_on:
       api:
         condition: service_healthy
@@ -131,7 +131,7 @@ services:
       retries: 5
 
   mosquitto:
-    image: ghcr.io/taradix/tarameteo-mosquitto:${IMAGE_TAG:-latest}
+    image: ghcr.io/taradix/tarameteo-mosquitto:${IMAGE_TAG:-dev}
     depends_on:
       ca-publish:
         condition: service_completed_successfully
@@ -155,7 +155,7 @@ services:
     restart: always
 
   mosquitto-init:
-    image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-latest}
+    image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-dev}
     depends_on:
       ca:
         condition: service_healthy

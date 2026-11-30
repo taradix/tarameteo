@@ -26,6 +26,9 @@ check: $(NODE_MODULES)
 	@echo "==> Linting docker compose files..."
 	@npm run lint
 
+# The images of the checked-out commit, which CI tagged with its SHA.
+deploy undeploy: export IMAGE_TAG ?= $(shell git rev-parse HEAD)
+
 .PHONY: deploy
 deploy:
 	@echo "==> Pulling images..."
