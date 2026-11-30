@@ -3,8 +3,10 @@ TaraMeteo
 
 .. image:: https://github.com/taradix/tarameteo/workflows/test/badge.svg
     :target: https://github.com/taradix/tarameteo/actions
-.. image:: https://github.com/taradix/tarameteo/workflows/server-deploy/badge.svg
-    :target: https://meteo.taram.ca
+.. image:: https://img.shields.io/github/v/release/taradix/tarameteo?filter=firmware-v*&sort=date
+    :target: https://github.com/taradix/tarameteo/releases?q=firmware-v&expanded=true
+.. image:: https://img.shields.io/github/v/release/taradix/tarameteo?filter=android-v*&sort=date
+    :target: https://github.com/taradix/tarameteo/releases?q=android-v&expanded=true
 
 Weather in Notre-Dame-du-Laus.
 

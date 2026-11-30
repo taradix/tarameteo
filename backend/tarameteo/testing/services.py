@@ -25,7 +25,6 @@ def env_vars():
 
     return {
         "CA_TOKEN": "test",
-        # Keeps local builds from overwriting or reusing a :latest pulled from ghcr.
         "IMAGE_TAG": "test",
         "INFLUX_PASSWORD": "testtest",  # must be between 8 and 72 characters long
         "INFLUX_TOKEN": "test",
