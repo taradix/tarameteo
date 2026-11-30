@@ -104,8 +104,35 @@ jobs:
           name: firmware-report
           path: firmware/coverage_html
 
+  # Built once, tested by backend-test and published as is by server-deploy.
+  images:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Build images
+        run: docker compose -f compose.yml -f compose.dev.yml build
+
+      - name: Save images
+        run: docker save -o images.tar $(docker compose -f compose.yml -f compose.dev.yml config --images | grep ^ghcr.io/ | sort -u)
+
+      - name: Upload images
+        uses: actions/upload-artifact@v7
+        with:
+          name: images
+          path: images.tar
+          retention-days: 7
+
   backend-test:
     runs-on: ubuntu-latest
+    needs: images
+    env:
+      IMAGE_TAG: ${{ github.sha }}
     strategy:
       matrix:
         python-version: ['3.13', '3.14', '3.15']
@@ -115,6 +142,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+
+      - name: Download images
+        uses: actions/download-artifact@v8
+        with:
+          name: images
+
+      - name: Load images
+        run: docker load -i images.tar
 
       - name: Set up Python environment
         uses: ./.github/actions/setup-uv-env
@@ -256,6 +291,7 @@ jobs:
               - nginx/**
               - taracert
               - compose.yml
+              - compose.dev.yml
               - Makefile
               - .github/workflows/server-deploy.yml
             firmware:
@@ -266,7 +302,7 @@ jobs:
               - .github/workflows/android-build.yml
 
   server-deploy:
-    needs: [changes, check, firmware-test, firmware-coverage, backend-test, backend-coverage, frontend-test, frontend-coverage, android-test]
+    needs: [changes, images, check, firmware-test, firmware-coverage, backend-test, backend-coverage, frontend-test, frontend-coverage, android-test]
     if: needs.changes.outputs.server == 'true'
     permissions:
       contents: read
@@ -277,7 +313,7 @@ jobs:
   # always() so a skipped server-deploy doesn't skip these; the API they call deploys first.
   # Renovate bumps don't flash stations or reach testers; they ship with the next human merge.
   firmware-release:
-    needs: [changes, server-deploy, check, firmware-test, firmware-coverage, backend-test, backend-coverage, frontend-test, frontend-coverage, android-test]
+    needs: [changes, server-deploy, images, check, firmware-test, firmware-coverage, backend-test, backend-coverage, frontend-test, frontend-coverage, android-test]
     if: >-
       always() && needs.changes.outputs.firmware == 'true'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
@@ -288,7 +324,7 @@ jobs:
     secrets: inherit
 
   android-build:
-    needs: [changes, server-deploy, check, firmware-test, firmware-coverage, backend-test, backend-coverage, frontend-test, frontend-coverage, android-test]
+    needs: [changes, server-deploy, images, check, firmware-test, firmware-coverage, backend-test, backend-coverage, frontend-test, frontend-coverage, android-test]
     if: >-
       always() && needs.changes.outputs.android == 'true'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')

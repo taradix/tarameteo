@@ -65,8 +65,7 @@ jobs:
     env:
       version: ${{ needs.version.outputs.version }}
     steps:
-      # One folder per artifact, firmware-image-<env>, which names the board below. Not
-      # firmware-*: called from test.yml, the run also holds its firmware-coverage-data.
+      # One folder per artifact, firmware-image-<env>, which names the board below.
       - name: Download images
         uses: actions/download-artifact@v8
         with:
