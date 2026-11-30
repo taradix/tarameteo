@@ -1,7 +1,6 @@
 """Service fixtures."""
 
 import os
-import sys
 from functools import partial
 
 import pytest
@@ -21,15 +20,11 @@ def env_vars():
 
     Static because they are persisted in volumes, e.g. mysql-vol-1.
     """
-    v = sys.version_info
-    python_version = f"{v.major}.{v.minor}.{v.micro}"
-
     return {
         "CA_TOKEN": "test",
         "INFLUX_PASSWORD": "testtest",  # must be between 8 and 72 characters long
         "INFLUX_TOKEN": "test",
         "MQTT_PASSWORD": "test",
-        "PYTHON_VERSION": python_version,
         "SERVER_HOSTNAME": "test.local",
     }
 

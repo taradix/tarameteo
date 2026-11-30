@@ -93,7 +93,11 @@ Setting up
 
         > cd tarameteo
 
--   Create a virtualenv.
+-   Create a virtualenv. The project runs on the Python version in
+    ``.python-version``, the one the backend image uses, and uv downloads
+    it if needed. With pyenv, its shim also reads that file: run
+    ``uv self update`` for a uv that knows the version, or
+    ``pyenv install`` it.
 
     .. code-block:: text
 
@@ -143,8 +147,8 @@ Run the basic test suite with pytest:
 
     > make test
 
-The backend tests build the images from source with ``compose.dev.yml``,
-for the Python version running the tests, and reload code changes. With
+The backend tests build the images from source with ``compose.dev.yml``
+and reload code changes. With
 ``IMAGE_TAG`` set, as in CI, they test the prebuilt
 ``ghcr.io/taradix/tarameteo-*`` images with that tag instead, as they will
 be published. Local builds are tagged ``dev``, so this tests the images of
