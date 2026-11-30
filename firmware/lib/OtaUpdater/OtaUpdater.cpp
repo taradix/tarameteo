@@ -167,7 +167,7 @@ bool verifyManifest(const FirmwareManifest &manifest, const char *board) {
     return false;
   }
   uint8_t hash[32];
-  mbedtls_sha256_ret(reinterpret_cast<const uint8_t *>(text), strlen(text), hash, 0);
+  mbedtls_sha256(reinterpret_cast<const uint8_t *>(text), strlen(text), hash, 0);
   mbedtls_pk_context key;
   mbedtls_pk_init(&key);
   // PEM's length counts its NUL.
@@ -239,11 +239,10 @@ bool OtaUpdater::install(const FirmwareManifest &manifest) {
     return false;
   }
 
-  // shortcut: the mbedtls 2.28 *_ret API of Arduino core 2, rename these on moving to core 3 (mbedtls 3).
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
-  mbedtls_sha256_starts_ret(&sha, 0);
-  WiFiClient *stream = http.getStreamPtr();
+  mbedtls_sha256_starts(&sha, 0);
+  NetworkClient *stream = http.getStreamPtr();
   static uint8_t buffer[4096];
   size_t written = 0;
   unsigned long lastRead = millis();
@@ -258,12 +257,12 @@ bool OtaUpdater::install(const FirmwareManifest &manifest) {
     if (n <= 0 || Update.write(buffer, n) != (size_t)n) {
       break;
     }
-    mbedtls_sha256_update_ret(&sha, buffer, n);
+    mbedtls_sha256_update(&sha, buffer, n);
     written += n;
     lastRead = millis();
   }
   uint8_t digest[32];
-  mbedtls_sha256_finish_ret(&sha, digest);
+  mbedtls_sha256_finish(&sha, digest);
   mbedtls_sha256_free(&sha);
   http.end();
 

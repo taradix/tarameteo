@@ -12,6 +12,8 @@
 #include <atomic>
 #include <cstring>
 
+static_assert(MYNEWT_VAL(BLE_STORE_MAX_BONDS) == 8, "Bond limit not applied, see build_flags in platformio.ini");
+
 // Real BLE provisioning transport backed by NimBLE-Arduino v2.
 //
 // Threading: NimBLE runs its own host task; characteristic write callbacks fire
