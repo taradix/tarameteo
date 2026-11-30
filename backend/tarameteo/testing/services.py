@@ -1,11 +1,12 @@
 """Service fixtures."""
 
+import os
 import sys
 from functools import partial
 
 import pytest
 from httpx import AsyncClient
-from pytest_xdocker.compose import ComposeServer, find_compose_files
+from pytest_xdocker.compose import ComposeServer
 
 from tarameteo.ca_client import get_ca_client
 from tarameteo.ts import (
@@ -25,7 +26,7 @@ def env_vars():
 
     return {
         "CA_TOKEN": "test",
-        "IMAGE_TAG": "test",
+        "IMAGE_TAG": os.environ.get("IMAGE_TAG") or "test",
         "INFLUX_PASSWORD": "testtest",  # must be between 8 and 72 characters long
         "INFLUX_TOKEN": "test",
         "MQTT_PASSWORD": "test",
@@ -50,10 +51,15 @@ def env_file(env_vars, request):
 
 @pytest.fixture(scope="session")
 def compose_server(env_file, process, request):
+    """Compose server built from source, or for the prebuilt images tagged IMAGE_TAG."""
+    root = request.config.rootpath.parent
+    names = ["compose.yml", "compose.test.yml"]
+    if not os.environ.get("IMAGE_TAG"):
+        names.append("compose.dev.yml")
     return partial(
         ComposeServer,
         env_file=env_file,
-        compose_files=find_compose_files(request.config.rootdir),
+        compose_files=[root / name for name in names],
         process=process,
     )
 
