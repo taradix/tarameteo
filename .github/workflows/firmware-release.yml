@@ -56,7 +56,7 @@ jobs:
       - name: Upload image
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-${{ matrix.env }}
+          name: firmware-image-${{ matrix.env }}
           path: firmware/dist/*.bin
 
   publish:
@@ -65,11 +65,11 @@ jobs:
     env:
       version: ${{ needs.version.outputs.version }}
     steps:
-      # One folder per artifact, firmware-<env>, which names the board below.
+      # One folder per artifact, firmware-image-<env>, which names the board below.
       - name: Download images
         uses: actions/download-artifact@v8
         with:
-          pattern: firmware-*
+          pattern: firmware-image-*
           path: dist
 
       - name: Create release
@@ -86,8 +86,8 @@ jobs:
           FIRMWARE_API_URL: ${{ vars.FIRMWARE_API_URL || 'https://meteo.taram.ca' }}
         run: |
           test -n "$FIRMWARE_TOKEN" || { echo "FIRMWARE_TOKEN secret is missing"; exit 1; }
-          for dir in dist/firmware-*; do
-            board=${dir#dist/firmware-}
+          for dir in dist/firmware-image-*; do
+            board=${dir#dist/firmware-image-}
             curl --fail-with-body -sS -X PUT --data-binary "@$(echo "$dir"/*.bin)" \
               -H "Authorization: Bearer $FIRMWARE_TOKEN" -H "Content-Type: application/octet-stream" \
               "$FIRMWARE_API_URL/api/firmware/$board/$version.bin"
