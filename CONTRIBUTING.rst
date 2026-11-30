@@ -93,8 +93,8 @@ Setting up
 
         > cd tarameteo
 
--   Create a virtualenv. The backend runs on the Python version in
-    ``backend/.python-version``, the one its image uses, and uv downloads
+-   Create a virtualenv. The project runs on the Python version in
+    ``.python-version``, the one the backend image uses, and uv downloads
     it if needed. With pyenv, its shim also reads that file: run
     ``uv self update`` for a uv that knows the version, or
     ``pyenv install`` it.

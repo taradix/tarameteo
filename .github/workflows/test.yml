@@ -42,7 +42,6 @@ jobs:
       - name: Set up firmware environment
         uses: taradix/.github/actions/setup-uv-env@python-version-file
         with:
-          python-version: "3.15"
           working-directory: firmware
 
       - name: Run check target
@@ -57,7 +56,6 @@ jobs:
       - name: Set up Python environment
         uses: taradix/.github/actions/setup-uv-env@python-version-file
         with:
-          python-version: "3.15"
           working-directory: firmware
 
       - name: Run test target
