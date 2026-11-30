@@ -25,6 +25,7 @@ def env_vars():
 
     return {
         "CA_TOKEN": "test",
+        "IMAGE_TAG": "test",
         "INFLUX_PASSWORD": "testtest",  # must be between 8 and 72 characters long
         "INFLUX_TOKEN": "test",
         "MQTT_PASSWORD": "test",

@@ -230,3 +230,70 @@ jobs:
       - name: Run test target
         working-directory: android
         run: make test
+
+  # Which releases a push to main needs, from the paths it changed.
+  changes:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ steps.filter.outputs.server }}
+      firmware: ${{ steps.filter.outputs.firmware }}
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Filter paths
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            server:
+              - backend/**
+              - frontend/**
+              - ca/**
+              - mosquitto/**
+              - nginx/**
+              - taracert
+              - compose.yml
+              - Makefile
+              - .github/workflows/server-deploy.yml
+            firmware:
+              - firmware/**
+              - .github/workflows/firmware-release.yml
+            android:
+              - android/**
+              - .github/workflows/android-build.yml
+
+  server-deploy:
+    needs: [changes, check, firmware-test, firmware-coverage, backend-test, backend-coverage, frontend-test, frontend-coverage, android-test]
+    if: needs.changes.outputs.server == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/server-deploy.yml
+    secrets: inherit
+
+  # always() so a skipped server-deploy doesn't skip these; the API they call deploys first.
+  # Renovate bumps don't flash stations or reach testers; they ship with the next human merge.
+  firmware-release:
+    needs: [changes, server-deploy, check, firmware-test, firmware-coverage, backend-test, backend-coverage, frontend-test, frontend-coverage, android-test]
+    if: >-
+      always() && needs.changes.outputs.firmware == 'true'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && github.event.head_commit.author.name != 'renovate[bot]'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/firmware-release.yml
+    secrets: inherit
+
+  android-build:
+    needs: [changes, server-deploy, check, firmware-test, firmware-coverage, backend-test, backend-coverage, frontend-test, frontend-coverage, android-test]
+    if: >-
+      always() && needs.changes.outputs.android == 'true'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && github.event.head_commit.author.name != 'renovate[bot]'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/android-build.yml
+    secrets: inherit

@@ -24,7 +24,7 @@ uninstall:
 	@$(GRADLE) uninstallDebug
 
 # Signed when the release* properties are set (see build.gradle.kts);
-# CI does this on android-v* tags.
+# CI does this when a merge into main changes android/.
 .PHONY: release
 release:
 	@$(GRADLE) assembleRelease bundleRelease
