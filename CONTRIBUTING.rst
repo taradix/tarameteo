@@ -97,7 +97,8 @@ Setting up
     ``.python-version``, the one the backend image uses, and uv downloads
     it if needed. With pyenv, its shim also reads that file: run
     ``uv self update`` for a uv that knows the version, or
-    ``pyenv install`` it.
+    ``pyenv install`` it. The frontend uses the Node version in ``.nvmrc``,
+    which npm doesn't install: run ``nvm install``, or use fnm.
 
     .. code-block:: text
 
