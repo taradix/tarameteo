@@ -3,7 +3,7 @@ TaraMeteo
 
 .. image:: https://github.com/taradix/tarameteo/workflows/test/badge.svg
     :target: https://github.com/taradix/tarameteo/actions
-.. image:: https://github.com/taradix/tarameteo/workflows/deploy/badge.svg
+.. image:: https://github.com/taradix/tarameteo/workflows/server-deploy/badge.svg
     :target: https://meteo.taram.ca
 
 Weather in Notre-Dame-du-Laus.
@@ -66,8 +66,10 @@ To put a sensor on automatic updates, flash it with a release version::
 
     make -C firmware flash FIRMWARE_VERSION=<version>
 
-Pushing a ``firmware-v<version>`` tag builds both boards, attaches the images
-to the GitHub release and uploads them to the backend. At their next wake,
+Merging a change under ``firmware/`` into main, once the tests pass, builds
+both boards, attaches the images to a ``firmware-v<version>`` GitHub release
+and uploads them to the backend. Renovate updates wait for the next merge or a
+manual run of the ``firmware-release`` workflow. At their next wake,
 sensors with auto-update on (the default, under Advanced settings in the app)
 install it, and go back to the previous image if it fails before its first
 reading.
@@ -75,8 +77,10 @@ reading.
 Install the app
 ---------------
 
-Pushing an ``android-v<version>`` tag builds a signed APK and attaches it to
-the GitHub release; download it on the phone to sideload it. With the phone
+Merging a change under ``android/`` into main, once the tests pass, builds a
+signed APK and bundle, attaches them to an ``android-v<version>`` GitHub
+release and sends the bundle to Google Play closed testing; Renovate updates
+wait, as for the firmware. Download the APK on the phone to sideload it. With the phone
 on USB debugging, ``make -C android install`` installs a debug build instead,
 and ``make -C android uninstall`` uninstalls it.
 

@@ -1,10 +1,9 @@
 name: android-build
 
-# Signed release APK of the native app; attached to a GitHub release on android-v* tags.
+# Signed release APK and bundle of the native app, called by test.yml after the tests pass
+# on main when android/ changed: attached to a GitHub release and sent to Play closed testing.
 on:
-  push:
-    tags:
-      - android-v*
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -29,6 +28,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Check Play credentials
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: test -n "$PLAY_SERVICE_ACCOUNT_JSON" || { echo "PLAY_SERVICE_ACCOUNT_JSON secret is missing"; exit 1; }
+
       - name: Decode keystore
         env:
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
@@ -36,7 +40,13 @@ jobs:
           test -n "$ANDROID_KEYSTORE" || { echo "ANDROID_KEYSTORE secret is missing"; exit 1; }
           echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
 
-      # The run number only grows, so every build installs over the previous one.
+      # Both from the commit, so either trigger gives the same codes. Commit minutes only grow
+      # on main, so every build installs over the previous one (Play caps codes at 2100000000).
+      - name: Compute version
+        run: |
+          echo "version=$(TZ=UTC0 git show -s --format=%cd --date=format-local:%Y.%m.%d)-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "versionCode=$(( $(git show -s --format=%ct) / 60 ))" >> "$GITHUB_ENV"
+
       - name: Build release APK and bundle
         env:
           ORG_GRADLE_PROJECT_releaseKeystore: ${{ runner.temp }}/release.jks
@@ -44,9 +54,7 @@ jobs:
           ORG_GRADLE_PROJECT_releaseKeyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
           ORG_GRADLE_PROJECT_releaseKeyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ORG_GRADLE_PROJECT_mapsApiKey: ${{ secrets.MAPS_API_KEY }}
-        run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#android-v}; else version=0.0.0-${GITHUB_SHA::7}; fi
-          ./gradlew assembleRelease bundleRelease -PversionName="$version" -PversionCode="$GITHUB_RUN_NUMBER"
+        run: ./gradlew assembleRelease bundleRelease -PversionName="$version" -PversionCode="$versionCode"
 
       # The APK is for sideloading, the bundle is what Google Play takes.
       - name: Upload APK and bundle
@@ -58,7 +66,16 @@ jobs:
             android/build/outputs/bundle/release/tarameteo-release.aab
 
       - name: Create release
-        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/outputs/apk/release/tarameteo-release.apk build/outputs/bundle/release/tarameteo-release.aab --generate-notes
+        run: gh release create "android-v$version" build/outputs/apk/release/tarameteo-release.apk build/outputs/bundle/release/tarameteo-release.aab --target "$GITHUB_SHA" --generate-notes
+
+      - name: Upload to Play closed testing
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ca.taram.meteo
+          releaseFiles: android/build/outputs/bundle/release/tarameteo-release.aab
+          # Play's id for the closed testing track.
+          track: alpha
+          status: completed

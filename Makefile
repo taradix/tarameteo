@@ -28,14 +28,12 @@ check: $(NODE_MODULES)
 
 .PHONY: deploy
 deploy:
-	@echo "==> Pulling external images..."
+	@echo "==> Pulling images..."
 	@docker compose pull --quiet
-	@echo "==> Building images..."
-	@docker compose build --pull
 	@echo "==> Stopping and recreating services..."
 	@docker compose up --detach --remove-orphans --wait
-	@echo "==> Removing dangling images..."
-	@docker image prune --force
+	@echo "==> Removing unused images older than a week..."
+	@docker image prune --all --force --filter "until=168h"
 	@echo "==> Deployment complete!"
 	@docker compose ps
 
