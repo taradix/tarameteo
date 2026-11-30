@@ -5,54 +5,12 @@ on:
   workflow_call:
   workflow_dispatch:
 
-concurrency: server-deploy
-
 jobs:
-  # Pushes the images test.yml built and tested; manual runs only redeploy
-  # a commit whose images were already published. Roll back with git revert.
-  publish:
-    if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
+  # Manual runs only redeploy a commit whose images were already published.
+  # Roll back with git revert.
+  server-deploy:
     permissions:
       contents: read
       packages: write
-    steps:
-      - name: Download images
-        uses: actions/download-artifact@v8
-        with:
-          name: images
-
-      - name: Log in to ghcr
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      # Only SHA tags: the server deploys the tag of its checkout (make deploy).
-      - name: Push images
-        run: |
-          set -eu
-          for image in $(docker load -i images.tar | sed -n 's/^Loaded image: //p'); do
-            docker push "$image"
-          done
-
-  deploy:
-    runs-on: ubuntu-latest
-    needs: publish
-    if: ${{ !failure() && !cancelled() }}
-    steps:
-      - name: Deploy
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT }}
-          script: |
-            set -eu
-            cd "${{ secrets.WORK_DIR }}"
-            git fetch origin
-            git checkout --detach "${{ github.sha }}"
-            git submodule update --init --recursive
-            make deploy
+    uses: taradix/.github/.github/workflows/server-deploy.yml@5e04b19f303bedc24fb8963d3b1710872d38ee9d # v1
+    secrets: inherit

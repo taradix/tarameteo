@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up firmware environment
-        uses: ./.github/actions/setup-uv-env
+        uses: taradix/.github/actions/setup-uv-env@5e04b19f303bedc24fb8963d3b1710872d38ee9d # v1
         with:
           python-version: "3.15"
           working-directory: firmware
