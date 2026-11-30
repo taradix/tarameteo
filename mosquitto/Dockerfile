@@ -1,7 +1,5 @@
 ARG MOSQUITTO_VERSION=2.0
 FROM eclipse-mosquitto:${MOSQUITTO_VERSION}
-# Links the ghcr package to the repository.
-LABEL org.opencontainers.image.source=https://github.com/taradix/tarameteo
 
 RUN apk add --no-cache envsubst
 

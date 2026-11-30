@@ -21,8 +21,6 @@ COPY . ./
 RUN uv sync --frozen
 
 FROM base AS runtime
-# Links the ghcr package to the repository.
-LABEL org.opencontainers.image.source=https://github.com/taradix/tarameteo
 
 EXPOSE 80
 

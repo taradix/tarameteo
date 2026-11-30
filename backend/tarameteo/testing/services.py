@@ -1,6 +1,6 @@
 """Service fixtures."""
 
-import os
+import sys
 from functools import partial
 
 import pytest
@@ -20,12 +20,16 @@ def env_vars():
 
     Static because they are persisted in volumes, e.g. mysql-vol-1.
     """
+    v = sys.version_info
+    python_version = f"{v.major}.{v.minor}.{v.micro}"
+
     return {
         "CA_TOKEN": "test",
-        "IMAGE_TAG": os.environ.get("IMAGE_TAG", "test"),
+        "IMAGE_TAG": "test",
         "INFLUX_PASSWORD": "testtest",  # must be between 8 and 72 characters long
         "INFLUX_TOKEN": "test",
         "MQTT_PASSWORD": "test",
+        "PYTHON_VERSION": python_version,
         "SERVER_HOSTNAME": "test.local",
     }
 
@@ -46,15 +50,10 @@ def env_file(env_vars, request):
 
 @pytest.fixture(scope="session")
 def compose_server(env_file, process, request):
-    """Compose server for the images under test, or built from source with TARAMETEO_DEV=1."""
-    root = find_compose_files(request.config.rootdir)[0].parent
-    names = ["compose.yml", "compose.test.yml"]
-    if os.environ.get("TARAMETEO_DEV"):
-        names.append("compose.dev.yml")
     return partial(
         ComposeServer,
         env_file=env_file,
-        compose_files=[root / name for name in names],
+        compose_files=find_compose_files(request.config.rootdir),
         process=process,
     )
 
