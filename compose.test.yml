@@ -1,0 +1,32 @@
+# Test overrides of compose.yml, for the images under test (IMAGE_TAG).
+name: tarameteo-test
+
+services:
+  certbot:
+    depends_on:
+      ca-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./taracert/generate-cert.sh:/generate-cert.sh:ro
+      - ca-tls:/tls:ro
+    environment:
+      CA_CERT_PATH: /tls/ca.pem
+      CA_KEY_PATH: /tls/ca.key
+    command:
+      - sh
+      - -ec
+      - |
+        trap 'exit 0' TERM
+        /generate-cert.sh
+        /deploy-hook.sh
+        echo Ready
+        sleep infinity
+
+  mosquitto:
+    networks:
+      default:
+        ipv4_address: ${IPV4_NETWORK:-172.22.1}.241
+
+  mosquitto-init:
+    environment:
+      PKI_EXTRA_ARGS: --san-ip ${IPV4_NETWORK:-172.22.1}.241

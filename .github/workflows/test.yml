@@ -104,8 +104,13 @@ jobs:
           name: firmware-report
           path: firmware/coverage_html
 
+  # Tests the images it builds, without compose.dev.yml; server-deploy
+  # publishes the 3.15 ones.
   backend-test:
     runs-on: ubuntu-latest
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+      TARAMETEO_DEV: "0"
     strategy:
       matrix:
         python-version: ['3.13', '3.14', '3.15']
@@ -122,6 +127,23 @@ jobs:
           extras: test
           python-version: ${{ matrix.python-version }}
           working-directory: backend
+
+      - name: Build images
+        run: |
+          export PYTHON_VERSION=$(cd backend && uv run python -c 'import platform; print(platform.python_version())')
+          docker compose -f compose.yml -f compose.dev.yml build
+
+      - name: Save images
+        if: matrix.python-version == '3.15'
+        run: docker save -o images.tar $(docker compose -f compose.yml -f compose.dev.yml config --images | grep ^ghcr.io/ | sort -u)
+
+      - name: Upload images
+        if: matrix.python-version == '3.15'
+        uses: actions/upload-artifact@v7
+        with:
+          name: images
+          path: images.tar
+          retention-days: 7
 
       - name: Run test target
         working-directory: backend

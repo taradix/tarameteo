@@ -1,5 +1,6 @@
 """Service fixtures."""
 
+import os
 import sys
 from functools import partial
 
@@ -25,7 +26,7 @@ def env_vars():
 
     return {
         "CA_TOKEN": "test",
-        "IMAGE_TAG": "test",
+        "IMAGE_TAG": os.environ.get("IMAGE_TAG", "test"),
         "INFLUX_PASSWORD": "testtest",  # must be between 8 and 72 characters long
         "INFLUX_TOKEN": "test",
         "MQTT_PASSWORD": "test",
@@ -50,10 +51,15 @@ def env_file(env_vars, request):
 
 @pytest.fixture(scope="session")
 def compose_server(env_file, process, request):
+    """Compose server built from source, or for prebuilt images with TARAMETEO_DEV=0."""
+    root = find_compose_files(request.config.rootdir)[0].parent
+    names = ["compose.yml", "compose.test.yml"]
+    if os.environ.get("TARAMETEO_DEV", "1") != "0":
+        names.append("compose.dev.yml")
     return partial(
         ComposeServer,
         env_file=env_file,
-        compose_files=find_compose_files(request.config.rootdir),
+        compose_files=[root / name for name in names],
         process=process,
     )
 
