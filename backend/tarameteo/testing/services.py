@@ -6,7 +6,7 @@ from functools import partial
 
 import pytest
 from httpx import AsyncClient
-from pytest_xdocker.compose import ComposeServer, find_compose_files
+from pytest_xdocker.compose import ComposeServer
 
 from tarameteo.ca_client import get_ca_client
 from tarameteo.ts import (
@@ -52,7 +52,7 @@ def env_file(env_vars, request):
 @pytest.fixture(scope="session")
 def compose_server(env_file, process, request):
     """Compose server built from source, or for the prebuilt images tagged IMAGE_TAG."""
-    root = find_compose_files(request.config.rootdir)[0].parent
+    root = request.config.rootpath.parent
     names = ["compose.yml", "compose.test.yml"]
     if not os.environ.get("IMAGE_TAG"):
         names.append("compose.dev.yml")
