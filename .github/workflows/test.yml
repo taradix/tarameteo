@@ -108,7 +108,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: taradix/.github/.github/workflows/build-images.yml@build-once
+    uses: taradix/.github/.github/workflows/build-images.yml@fc7ba9d643b8452a012bf9a1902f76d35cfa40af # v2
 
   # Tests the images build-images pushed for the commit (IMAGE_TAG),
   # without compose.dev.yml.

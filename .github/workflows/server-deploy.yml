@@ -8,5 +8,5 @@ on:
 jobs:
   # Manual runs redeploy the branch head. Roll back with git revert.
   server-deploy:
-    uses: taradix/.github/.github/workflows/server-deploy.yml@build-once
+    uses: taradix/.github/.github/workflows/server-deploy.yml@fc7ba9d643b8452a012bf9a1902f76d35cfa40af # v2
     secrets: inherit
