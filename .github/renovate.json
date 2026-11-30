@@ -29,6 +29,11 @@
       "description": "The image's Python and the .python-version that uv and CI use move together.",
       "matchDepNames": ["python"],
       "groupName": "python"
+    },
+    {
+      "description": "The image's Node and the .nvmrc that development and CI use move together.",
+      "matchDepNames": ["node"],
+      "groupName": "node"
     }
   ]
 }
