@@ -8,5 +8,5 @@ jobs:
   auto-approve:
     permissions:
       pull-requests: write
-    uses: taradix/.github/.github/workflows/renovate-approve.yml@5e04b19f303bedc24fb8963d3b1710872d38ee9d # v1
+    uses: taradix/.github/.github/workflows/renovate-approve.yml@fc7ba9d643b8452a012bf9a1902f76d35cfa40af # v2
     secrets: inherit
