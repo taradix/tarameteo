@@ -68,7 +68,10 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "android-v$version" build/outputs/apk/release/tarameteo-release.apk build/outputs/bundle/release/tarameteo-release.aab --target "$GITHUB_SHA" --generate-notes
+        run: |
+          files="build/outputs/apk/release/tarameteo-release.apk build/outputs/bundle/release/tarameteo-release.aab"
+          gh release create "android-v$version" $files --target "$GITHUB_SHA" --generate-notes \
+            || gh release upload "android-v$version" $files --clobber
 
       - name: Upload to Play closed testing
         uses: r0adkll/upload-google-play@v1
