@@ -105,7 +105,7 @@ jobs:
           path: firmware/coverage_html
 
   # Tests the images it builds, without compose.dev.yml; server-deploy
-  # publishes the 3.15 ones.
+  # publishes those of the entry marked publish.
   backend-test:
     runs-on: ubuntu-latest
     env:
@@ -113,7 +113,11 @@ jobs:
       TARAMETEO_DEV: "0"
     strategy:
       matrix:
-        python-version: ['3.13', '3.14', '3.15']
+        include:
+          - python-version: '3.13'
+          - python-version: '3.14'
+          - python-version: '3.15'
+            publish: true
       fail-fast: false
     steps:
       - name: Check out
@@ -134,11 +138,11 @@ jobs:
           docker compose -f compose.yml -f compose.dev.yml build
 
       - name: Save images
-        if: matrix.python-version == '3.15'
+        if: matrix.publish
         run: docker save -o images.tar $(docker compose -f compose.yml -f compose.dev.yml config --images | grep ^ghcr.io/ | sort -u)
 
       - name: Upload images
-        if: matrix.python-version == '3.15'
+        if: matrix.publish
         uses: actions/upload-artifact@v7
         with:
           name: images
