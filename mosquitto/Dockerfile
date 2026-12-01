@@ -1,5 +1,4 @@
-ARG MOSQUITTO_VERSION=2.0
-FROM eclipse-mosquitto:${MOSQUITTO_VERSION}
+FROM eclipse-mosquitto:2.0
 # Links the ghcr package to the repository.
 LABEL org.opencontainers.image.source=https://github.com/taradix/tarameteo
 

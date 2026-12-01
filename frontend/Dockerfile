@@ -1,7 +1,4 @@
-ARG NODE_VERSION=26
-ARG NGINX_VERSION=1.29.4
-
-FROM node:${NODE_VERSION}-alpine AS build
+FROM node:26-alpine AS build
 
 WORKDIR /app
 
@@ -11,7 +8,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:${NGINX_VERSION}-alpine
+FROM nginx:1.29.4-alpine
 # Links the ghcr package to the repository.
 LABEL org.opencontainers.image.source=https://github.com/taradix/tarameteo
 
