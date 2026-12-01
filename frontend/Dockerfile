@@ -8,7 +8,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.29.4-alpine
+FROM nginx:1.31.10-alpine
 # Links the ghcr package to the repository.
 LABEL org.opencontainers.image.source=https://github.com/taradix/tarameteo
 
