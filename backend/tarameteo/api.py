@@ -19,6 +19,8 @@ from fastapi import (
     Request,
 )
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from prometheus_fastapi_instrumentator import Instrumentator
 from taraqueue import Queue, QueueEmpty
 
 from tarameteo import alert_text
@@ -525,6 +527,19 @@ async def exception_handler(request: Request, exc: Exception):
         status_code=500,
         content={"error": "Internal server error"},
     )
+
+
+Instrumentator(
+    should_group_status_codes=True,
+    should_ignore_untemplated=True,
+    excluded_handlers=["/metrics"],
+).instrument(app)
+
+
+# Not under /api/, so nginx doesn't expose it: only the tarameteo network can scrape it.
+@app.get("/metrics", include_in_schema=False)
+def get_metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/healthz", include_in_schema=False)

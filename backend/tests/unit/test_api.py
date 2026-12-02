@@ -40,7 +40,9 @@ from tarameteo.ca_client import (
     IssueCertificateResponse,
     get_ca_client,
 )
+from tarameteo.ingest import ingest
 from tarameteo.models import SQLModel
+from tarameteo.readings import AggregateReading
 from tarameteo.tokens import sign_token
 
 
@@ -67,6 +69,25 @@ def test_healthz_get(api_app):
     result = api_app.get("/healthz")
 
     assert_that(result.json(), has_entries(status="ok"))
+
+
+async def test_metrics_get(api_app, memory_writer, memory_queue, unique):
+    """Getting /metrics should expose the latest reading time of each sensor."""
+    sensor = unique("text")
+    await ingest([AggregateReading(sensor=sensor, timestamp=datetime(2026, 1, 1, tzinfo=UTC), rain=1.0)], memory_writer, memory_queue)
+
+    result = api_app.get("/metrics")
+
+    assert_that(result.text, contains_string(f'tarameteo_sensor_last_reading_timestamp_seconds{{sensor="{sensor}"}} 1.7672256e+09'))
+
+
+def test_metrics_get_http_requests(api_app):
+    """Getting /metrics should expose the HTTP request metrics."""
+    api_app.get("/healthz")
+
+    result = api_app.get("/metrics")
+
+    assert_that(result.text, contains_string("http_requests_total"))
 
 
 @pytest.fixture

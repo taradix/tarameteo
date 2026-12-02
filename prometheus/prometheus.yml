@@ -1,0 +1,53 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'meteo'
+    replica: '1'
+
+scrape_configs:
+  - job_name: 'api'
+    static_configs:
+      - targets: ['tarameteo-api:80']
+
+  - job_name: 'blackbox-http'
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - https://tarameteo-nginx:443
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: tarameteo-blackbox-exporter:9115
+
+  - job_name: 'blackbox-mqtt'
+    metrics_path: /probe
+    params:
+      module: [mqtt_tls]
+    static_configs:
+      - targets:
+          - tarameteo-mosquitto:8884
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: tarameteo-blackbox-exporter:9115
+
+  - job_name: 'influxdb'
+    static_configs:
+      - targets: ['tarameteo-influxdb:8086']
+
+  - job_name: 'nginx'
+    static_configs:
+      - targets: ['tarameteo-nginx-exporter:9113']
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['tarameteo-prometheus:9090']

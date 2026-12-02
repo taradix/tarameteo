@@ -94,6 +94,20 @@ services:
     command: /publish.sh
     restart: no
 
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.29.1
+    depends_on:
+      ca-publish:
+        condition: service_completed_successfully
+    volumes:
+      - ./blackbox_exporter/config.yml:/etc/blackbox_exporter/config.yml:ro
+      - ca-trust:/ca:ro
+    networks:
+      default:
+        aliases:
+          - tarameteo-blackbox-exporter
+    restart: always
+
   frontend:
     image: ghcr.io/taradix/tarameteo-frontend:${IMAGE_TAG:-dev}
     depends_on:
@@ -195,6 +209,34 @@ services:
           - tarameteo-nginx
     restart: always
 
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.3
+    depends_on:
+      nginx:
+        condition: service_started
+    networks:
+      default:
+        aliases:
+          - tarameteo-nginx-exporter
+    command:
+      - '-nginx.scrape-uri=http://tarameteo-nginx:8080/nginx_status'
+    restart: always
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      default:
+        aliases:
+          - tarameteo-prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+    restart: always
+
 networks:
   default:
     driver: bridge
@@ -211,3 +253,4 @@ volumes:
   influxdb-config:
   mosquitto-data:
   mosquitto-tls:
+  prometheus-data:

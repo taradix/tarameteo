@@ -11,6 +11,7 @@ from attrs import define
 from tarameteo import alert_text
 from tarameteo.alerts import OFFLINE_MAX_HOURS, Alert, AlertStore, Condition
 from tarameteo.db import SessionLocal
+from tarameteo.metrics import ALERTS_SENT
 from tarameteo.notifier import Notifier, Unregistered
 from tarameteo.readings import (
     AGGREGATE_MEASUREMENT,
@@ -98,6 +99,7 @@ class AlertService:
     ) -> None:
         # The token is a secret, so it stays out of the logs; the app unsubscribes in-app, not by link.
         who = alert.email or "push"
+        channel = "push" if alert.push_token else "email"
         if alert.push_token:
             notifier, recipient, headers = self.push, alert.push_token, None
             subject, body = alert_text.push(alert, key, value, label)
@@ -109,6 +111,7 @@ class AlertService:
             # One-click unsubscribe (RFC 8058): the mail client POSTs to the URL.
             headers = {"List-Unsubscribe": f"<{url}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
         if notifier is None:
+            ALERTS_SENT.labels(channel, "failed").inc()
             logger.error("Alert %s can't be sent: no notifier for %s", alert.id, who)
             return
         try:
@@ -119,9 +122,11 @@ class AlertService:
             return
         except Exception:
             # The state stays, so the next check tries again.
+            ALERTS_SENT.labels(channel, "failed").inc()
             logger.exception("Failed to send alert %s to %s", alert.id, who)
             return
         alert_store.set_triggered(alert.id, key in ("alert", "offline"), datetime.now(UTC))
+        ALERTS_SENT.labels(channel, "sent").inc()
         logger.info("Alert %s sent %s to %s", alert.id, key, who)
 
     async def check(self, reading: Reading, alert_store: AlertStore) -> None:

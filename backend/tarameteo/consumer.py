@@ -12,6 +12,7 @@ from taraqueue import Queue
 
 from tarameteo.alert_checker import AlertService
 from tarameteo.ingest import ingest
+from tarameteo.metrics import MQTT_CONNECTED
 from tarameteo.mqtt import (
     MQTTConsumer,
     MQTTMessage,
@@ -98,6 +99,7 @@ async def run(
         topic=topic,
         on_message=_sync_handler,
     )
+    MQTT_CONNECTED.set_function(lambda: consumer.wait_connected(0))
     consumer.connect()
     logger.info("MQTT consumer started.")
     try:

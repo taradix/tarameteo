@@ -7,6 +7,7 @@ void PowerManager::armWakeup(unsigned long seconds) { esp_sleep_enable_timer_wak
 
 void PowerManager::sleep() {
   Serial.println("Entering deep sleep...");
+  Serial.flush(); // Native USB drops what is still queued when the chip sleeps
   esp_deep_sleep_start();
 }
 
