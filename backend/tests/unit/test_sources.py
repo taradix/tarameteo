@@ -6,8 +6,9 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
-from hamcrest import assert_that, contains_exactly, equal_to, has_properties
+from hamcrest import assert_that, contains_exactly, equal_to, greater_than_or_equal_to, has_properties
 from influxdb_client.rest import ApiException
+from prometheus_client import REGISTRY
 
 from tarameteo.readings import AggregateReading
 from tarameteo.source import Source
@@ -47,6 +48,22 @@ async def test_run_source_once_swallows_recoverable(memory_writer, memory_queue)
     source = _RecoverableSource()
     async with httpx.AsyncClient(timeout=1) as client:
         await _run_source_once(source, client, memory_writer, memory_queue)
+
+
+async def test_run_source_once_counts_recoverable_errors(memory_writer, memory_queue):
+    labels = {"source": "_RecoverableSource"}
+    before = REGISTRY.get_sample_value("tarameteo_source_errors_total", labels) or 0
+    async with httpx.AsyncClient(timeout=1) as client:
+        await _run_source_once(_RecoverableSource(), client, memory_writer, memory_queue)
+    assert_that(REGISTRY.get_sample_value("tarameteo_source_errors_total", labels), equal_to(before + 1))
+
+
+async def test_run_source_once_sets_last_success(memory_writer, memory_queue):
+    start = datetime.now(UTC).timestamp()
+    async with httpx.AsyncClient(timeout=1) as client:
+        await _run_source_once(_AggregateSource(), client, memory_writer, memory_queue)
+    last = REGISTRY.get_sample_value("tarameteo_source_last_success_timestamp_seconds", {"source": "_AggregateSource"})
+    assert_that(last, greater_than_or_equal_to(start))
 
 
 async def test_run_source_once_swallows_store_errors(memory_queue):

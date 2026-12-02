@@ -21,6 +21,7 @@ from tarameteo.alert_checker import AlertService
 from tarameteo.ingest import ingest
 from tarameteo.melccfp import source as melccfp_source
 from tarameteo.metar import source as metar_source
+from tarameteo.metrics import SOURCE_ERRORS, SOURCE_LAST_SUCCESS
 from tarameteo.msc import source as msc_source
 from tarameteo.source import Source
 from tarameteo.ts import InfluxWriter
@@ -63,7 +64,10 @@ async def _run_source_once(
         readings = await source.run_once(client)
         await ingest(readings, ts_writer, queue, alerts=alerts)
     except source.RECOVERABLE_ERRORS:
+        SOURCE_ERRORS.labels(source.name).inc()
         logger.exception("Recoverable error while fetching source %s", source.name)
+    else:
+        SOURCE_LAST_SUCCESS.labels(source.name).set_to_current_time()
 
 
 async def _run_source_backfill(

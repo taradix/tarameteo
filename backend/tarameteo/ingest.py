@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from taraqueue import Queue
 
 from tarameteo.alert_checker import AlertService
+from tarameteo.metrics import SENSOR_LAST_READING
 from tarameteo.readings import Reading, to_point
 from tarameteo.ts import TSWriter
 
@@ -31,6 +32,7 @@ async def ingest(
     await asyncio.to_thread(write_readings, ts_writer, readings)
     latest = {r.sensor: r for r in readings}
     for reading in latest.values():
+        SENSOR_LAST_READING.labels(reading.sensor).set(reading.timestamp.timestamp())
         await queue.publish(f"weather:{reading.sensor}", reading.model_dump_json())
         if alerts:
             try:
