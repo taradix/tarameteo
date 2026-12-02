@@ -81,6 +81,15 @@ async def test_metrics_get(api_app, memory_writer, memory_queue, unique):
     assert_that(result.text, contains_string(f'tarameteo_sensor_last_reading_timestamp_seconds{{sensor="{sensor}"}} 1.7672256e+09'))
 
 
+def test_metrics_get_http_requests(api_app):
+    """Getting /metrics should expose the HTTP request metrics."""
+    api_app.get("/healthz")
+
+    result = api_app.get("/metrics")
+
+    assert_that(result.text, contains_string("http_requests_total"))
+
+
 @pytest.fixture
 def ca_token(monkeypatch, unique):
     token = unique("text")
