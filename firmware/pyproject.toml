@@ -6,7 +6,7 @@ authors = [
     {name = "Marc Tardif", email = "marc@taram.ca"}
 ]
 readme = "README.rst"
-requires-python = ">=3.13,<4.0"
+requires-python = ">=3.15,<4.0"
 dependencies = [
     "bleak (>=3.1.0,<3.2.0)",
     "esp-idf-nvs-partition-gen (>=0.3.0,<1.0.0)",
