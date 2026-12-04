@@ -223,7 +223,6 @@ services:
         condition: service_started
     volumes:
       - certbot-certs:/etc/letsencrypt:ro
-      - certbot-www:/web:ro
       - ./nginx/conf.d/:/etc/nginx/conf.d/:ro
     networks:
       default:
