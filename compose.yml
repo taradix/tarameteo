@@ -3,7 +3,10 @@ x-healthcheck: &http-healthcheck
   start_period: 10s
   interval: 10s
   timeout: 5s
-name: tarameteo
+# Safe anywhere: development and tests use this file alone, building the
+# images from source. Production adds its overrides with COMPOSE_FILE in
+# its .env.
+name: tarameteo-dev
 
 include:
   - path: ./taracert/compose.yml
@@ -11,6 +14,7 @@ include:
 services:
   api:
     image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-dev}
+    build: backend
     depends_on:
       ca:
         condition: service_healthy
@@ -54,9 +58,18 @@ services:
       sh -c "alembic upgrade head && exec uvicorn --host=0.0.0.0 --port=80 tarameteo.api:app --log-config=/app/log-config.yaml"
     restart: always
     healthcheck: *http-healthcheck
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./backend/tarameteo
+          target: /app/tarameteo
+        - action: sync+restart
+          path: ./backend/alembic
+          target: /app/alembic
 
   ca:
     image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-dev}
+    build: backend
     depends_on:
       ca-init:
         condition: service_completed_successfully
@@ -73,9 +86,15 @@ services:
     command: uvicorn --host=0.0.0.0 --port=80 tarameteo.ca:app --log-config=/app/log-config.yaml
     restart: always
     healthcheck: *http-healthcheck
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./backend/tarameteo
+          target: /app/tarameteo
 
   ca-init:
     image: ghcr.io/taradix/tarameteo-ca:${IMAGE_TAG:-dev}
+    build: ca
     volumes:
       - ca-tls:/tls
     environment:
@@ -85,6 +104,7 @@ services:
 
   ca-publish:
     image: ghcr.io/taradix/tarameteo-ca:${IMAGE_TAG:-dev}
+    build: ca
     depends_on:
       ca-init:
         condition: service_completed_successfully
@@ -110,6 +130,7 @@ services:
 
   frontend:
     image: ghcr.io/taradix/tarameteo-frontend:${IMAGE_TAG:-dev}
+    build: frontend
     depends_on:
       api:
         condition: service_healthy
@@ -146,6 +167,7 @@ services:
 
   mosquitto:
     image: ghcr.io/taradix/tarameteo-mosquitto:${IMAGE_TAG:-dev}
+    build: mosquitto
     depends_on:
       ca-publish:
         condition: service_completed_successfully
@@ -164,12 +186,15 @@ services:
       - '${MQTTS_PORT:-8883}:8883'
     networks:
       default:
+        # In mosquitto's certificate, for clients that connect by IP, like the tests.
+        ipv4_address: ${IPV4_NETWORK:-172.22.1}.241
         aliases:
           - tarameteo-mosquitto
     restart: always
 
   mosquitto-init:
     image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-dev}
+    build: backend
     depends_on:
       ca:
         condition: service_healthy
@@ -179,13 +204,11 @@ services:
       PKI_API_URL: http://tarameteo-ca/v1/certs
       PKI_API_TOKEN: ${CA_TOKEN}
       PKI_OUTPUT_DIR: /tls
-      # Extra tarameteo-pki options, word-split by the shell.
-      PKI_EXTRA_ARGS: ""
     command:
       - sh
       - -ec
       - |
-        tarameteo-pki issue mosquitto --san-dns tarameteo-mosquitto --san-dns "${SERVER_HOSTNAME}" $$PKI_EXTRA_ARGS
+        tarameteo-pki issue mosquitto --san-dns tarameteo-mosquitto --san-dns "${SERVER_HOSTNAME}" --san-ip ${IPV4_NETWORK:-172.22.1}.241
         chown -R 1883:1883 /tls
     restart: no
 
@@ -204,7 +227,6 @@ services:
       - ./nginx/conf.d/:/etc/nginx/conf.d/:ro
     networks:
       default:
-        ipv4_address: ${IPV4_NETWORK:-172.22.1}.240
         aliases:
           - tarameteo-nginx
     restart: always

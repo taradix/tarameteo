@@ -1,0 +1,12 @@
+# Production overrides of compose.yml: the project and nginx's fixed address.
+# The server's .env enables them for every docker compose command, make deploy
+# included:
+#
+#   COMPOSE_FILE=compose.yml:compose.prod.yml
+name: tarameteo
+
+services:
+  nginx:
+    networks:
+      default:
+        ipv4_address: ${IPV4_NETWORK:-172.22.1}.240
