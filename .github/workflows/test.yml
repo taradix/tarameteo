@@ -204,10 +204,8 @@ jobs:
               - .github/workflows/server-deploy.yml
             firmware:
               - firmware/**
-              - .github/workflows/firmware-release.yml
             android:
               - android/**
-              - .github/workflows/android-build.yml
 
   server-deploy:
     needs: [changes, check, firmware-test, backend-test, frontend-test, android-test, promote]
