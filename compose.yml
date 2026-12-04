@@ -231,7 +231,7 @@ services:
     restart: always
 
   nginx-exporter:
-    image: nginx/nginx-prometheus-exporter:1.5.3
+    image: nginx/nginx-prometheus-exporter:1.5.4
     depends_on:
       nginx:
         condition: service_started
