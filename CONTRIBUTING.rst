@@ -148,8 +148,7 @@ Run the basic test suite with pytest:
 
     > make test
 
-The backend tests build the images from source with ``compose.dev.yml``
-and reload code changes. With
+The backend tests build the images from source. With
 ``IMAGE_TAG`` set, as in CI, they test the prebuilt
 ``ghcr.io/taradix/tarameteo-*`` images with that tag instead, as they will
 be published. Local builds are tagged ``dev``, so this tests the images of
@@ -259,7 +258,7 @@ using a service like ``api``:
 
 .. code-block:: text
 
-    > docker compose -f compose.yml -f compose.test.yml -f compose.dev.yml run -u $(id -u):$(id -g) -v $(pwd)/backend/alembic:/app/alembic --build api \
+    > docker compose run -u $(id -u):$(id -g) -v $(pwd)/backend/alembic:/app/alembic --build api \
       bash -c "alembic upgrade head && alembic revision --autogenerate -m 'my message'"
 
 Read more about `Alembic <https://alembic.sqlalchemy.org/en/latest/>`__.
