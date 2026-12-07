@@ -3,7 +3,7 @@
 
 // MQTT Server Configuration (defaults: provisioning over BLE can change them)
 #define MQTT_SERVER         "meteo.taram.ca"
-#define MQTT_PORT           8883
+#define MQTT_PORT           8883    // MQTT over TLS (MQTTS)
 
 // BME280 I2C Configuration
 #define BME280_ADDRESS      0x77    // I2C address: 0x76 or 0x77
