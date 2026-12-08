@@ -1094,6 +1094,17 @@
             }
           },
           {
+            "name": "X-Firmware-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Base64 signature, see FirmwareManifest",
+              "title": "X-Firmware-Signature"
+            },
+            "description": "Base64 signature, see FirmwareManifest"
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -1620,6 +1631,11 @@
             "type": "string",
             "title": "Url",
             "description": "Where the boards download the image"
+          },
+          "signature": {
+            "type": "string",
+            "title": "Signature",
+            "description": "Base64 RSA-PSS signature by the release key of '<board> <version> <size> <sha256>'"
           }
         },
         "type": "object",
@@ -1627,7 +1643,8 @@
           "version",
           "sha256",
           "size",
-          "url"
+          "url",
+          "signature"
         ],
         "title": "FirmwareManifest",
         "description": "The latest image of a board, which the boards parse (firmware/lib/OtaUpdater)."

@@ -1,9 +1,11 @@
 """API service."""
 
 import asyncio
+import binascii
 import logging
 import os
 import uuid
+from base64 import b64decode
 from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
@@ -39,6 +41,7 @@ from tarameteo.firmware import (
     ESP_IMAGE_MAGIC,
     MAX_SIZE,
     NAME_PATTERN,
+    SIGNATURE_BYTES,
     FirmwareManifest,
     FirmwareStore,
     publish_manifest,
@@ -488,14 +491,25 @@ async def put_firmware(
     version: VersionPath,
     store: FirmwareStoreDep,
     publish: Annotated[Callable[[str, FirmwareManifest], None], Depends(get_firmware_publisher)],
+    signature: Annotated[str, Header(alias="X-Firmware-Signature", description="Base64 signature, see FirmwareManifest")],
 ) -> FirmwareManifest:
     """Store a board's image, sent as the request body, and offer it to the boards as their latest."""
+    # Checked for shape only: the boards verify it, against the key only they and CI hold.
+    try:
+        valid = len(b64decode(signature, validate=True)) == SIGNATURE_BYTES
+    except binascii.Error:
+        valid = False
+    if not valid:
+        raise HTTPException(status_code=422, detail=f"Signature is not {SIGNATURE_BYTES} bytes of base64")
     data = await request.body()
     if not data or data[0] != ESP_IMAGE_MAGIC:
         raise HTTPException(status_code=422, detail="Not an ESP image")
     if len(data) > MAX_SIZE:
         raise HTTPException(status_code=413, detail=f"Image is larger than the {MAX_SIZE} byte app slot")
-    manifest = await asyncio.to_thread(store.add, board, version, data)
+    try:
+        manifest = await asyncio.to_thread(store.add, board, version, data, signature)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
     try:
         await asyncio.to_thread(publish, board, manifest)
     except Exception as e:

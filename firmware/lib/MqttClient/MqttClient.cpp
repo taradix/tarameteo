@@ -15,7 +15,7 @@ MqttClient::MqttClient(FactoryIdentity &identity, StationSettings &settings)
 }
 
 bool MqttClient::begin() {
-  _mqttClient.setBufferSize(MQTT_BUFFER_SIZE);
+  _mqttClient.setBufferSize(PACKET_BUFFER_SIZE);
 
   // Load client certificates for mTLS authentication
   // Wrap WiFiClientSecure with adapter to match IWiFiClient interface

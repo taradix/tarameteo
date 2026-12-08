@@ -6,18 +6,30 @@
 #include <stdint.h>
 
 // The latest image the backend offers a board, as it publishes it retained on
-// firmware/<board> (backend/tarameteo/firmware.py).
+// firmware/<board> (backend/tarameteo/firmware.py), signed by the release workflow.
 struct FirmwareManifest {
     static const size_t MAX_VERSION_BYTES = 64; // The backend's NAME_PATTERN
     static const size_t MAX_URL_BYTES = 255;
+    // RSA-3072 PSS over signedText(), base64 in the manifest.
+    static const size_t SIGNATURE_BYTES = 384;
+    // The longest manifest message a board takes, the backend's MAX_MANIFEST_BYTES.
+    static const size_t MAX_MESSAGE_BYTES = 896;
     char version[MAX_VERSION_BYTES + 1];
     char url[MAX_URL_BYTES + 1];
     uint8_t sha256[32];
     uint32_t size;
+    uint8_t signature[SIGNATURE_BYTES];
 };
 
 // False, leaving out unspecified, unless json holds every field, well-formed.
 bool parseManifest(const char* json, size_t length, FirmwareManifest& out);
+
+// What the release workflow signs for board: "<board> <version> <size> <sha256>", the
+// sha256 in lowercase hex. Into out, NUL-terminated; false when it doesn't fit.
+bool signedText(const char* board, const FirmwareManifest& manifest, char* out, size_t size);
+
+// Device only: whether the manifest's signature is the release key's, for board.
+bool verifyManifest(const FirmwareManifest& manifest, const char* board);
 
 // Whether to look for updates at all: a local build (FIRMWARE_DEV_VERSION) never
 // updates, so a release can't overwrite what a developer flashed.

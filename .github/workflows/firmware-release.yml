@@ -65,6 +65,13 @@ jobs:
     env:
       version: ${{ needs.version.outputs.version }}
     steps:
+      # The public key, to check each signature before the boards do.
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: firmware/firmware-signing.pub.pem
+          sparse-checkout-cone-mode: false
+
       # One folder per artifact, firmware-image-<env>, which names the board below.
       - name: Download images
         uses: actions/download-artifact@v8
@@ -80,16 +87,31 @@ jobs:
             || gh release upload "firmware-v$version" dist/*/*.bin --repo "$GITHUB_REPOSITORY" --clobber
 
       # Last: once uploaded, the boards install it at their next wake.
-      - name: Upload images to the backend
+      - name: Sign and upload images to the backend
         env:
           FIRMWARE_TOKEN: ${{ secrets.FIRMWARE_TOKEN }}
+          FIRMWARE_SIGNING_KEY: ${{ secrets.FIRMWARE_SIGNING_KEY }}
           FIRMWARE_API_URL: ${{ vars.FIRMWARE_API_URL || 'https://meteo.taram.ca' }}
         run: |
           test -n "$FIRMWARE_TOKEN" || { echo "FIRMWARE_TOKEN secret is missing"; exit 1; }
+          test -n "$FIRMWARE_SIGNING_KEY" || { echo "FIRMWARE_SIGNING_KEY secret is missing"; exit 1; }
+          key="$RUNNER_TEMP/signing.pem"
+          (umask 077; printf '%s\n' "$FIRMWARE_SIGNING_KEY" > "$key")
+          # RSA-PSS, SHA-256 and a 32-byte salt, as verifyManifest() checks.
+          pss=(-sha256 -sigopt rsa_padding_mode:pss -sigopt rsa_pss_saltlen:32 -sigopt rsa_mgf1_md:sha256)
           for dir in dist/firmware-image-*; do
             board=${dir#dist/firmware-image-}
-            curl --fail-with-body -sS -X PUT --data-binary "@$(echo "$dir"/*.bin)" \
+            image=$(echo "$dir"/*.bin)
+            # What the boards rebuild from the manifest: signedText() in firmware/lib/OtaUpdater.
+            printf '%s %s %s %s' "$board" "$version" "$(stat -c %s "$image")" "$(sha256sum "$image" | cut -d' ' -f1)" \
+              > "$RUNNER_TEMP/signed.txt"
+            openssl dgst "${pss[@]}" -sign "$key" -out "$RUNNER_TEMP/signature" "$RUNNER_TEMP/signed.txt"
+            openssl dgst "${pss[@]}" -verify firmware/firmware-signing.pub.pem \
+              -signature "$RUNNER_TEMP/signature" "$RUNNER_TEMP/signed.txt"
+            curl --fail-with-body -sS -X PUT --data-binary "@$image" \
               -H "Authorization: Bearer $FIRMWARE_TOKEN" -H "Content-Type: application/octet-stream" \
+              -H "X-Firmware-Signature: $(base64 -w0 "$RUNNER_TEMP/signature")" \
               "$FIRMWARE_API_URL/api/firmware/$board/$version.bin"
             echo
           done
+          rm -f "$key"

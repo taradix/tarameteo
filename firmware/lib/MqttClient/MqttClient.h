@@ -23,7 +23,11 @@ struct WeatherData {
 class MqttClient {
 public:
     static const int MAX_RETRIES = 3;
+    // Outgoing readings; incoming messages, the firmware manifest, take PACKET_BUFFER_SIZE.
     static const int MQTT_BUFFER_SIZE = 512;
+    // Every packet in or out, on the heap: a manifest of FirmwareManifest::MAX_MESSAGE_BYTES
+    // and its firmware/<board> topic.
+    static const int PACKET_BUFFER_SIZE = 1024;
     static const int DNS_RETRIES = 3;
     static const int DNS_RETRY_DELAY_MS = 2000;
 

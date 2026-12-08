@@ -76,6 +76,15 @@ sensors with auto-update on (the default, under Advanced settings in the app)
 install it, and go back to the previous image if it fails before its first
 reading.
 
+Sensors only install a release signed by the key in
+``firmware/firmware-signing.pub.pem``, so the backend alone can't push
+firmware. The workflow signs with the private key, the ``FIRMWARE_SIGNING_KEY``
+secret of the ``firmware-release`` environment. To make the pair, keep the
+private key offline and back it up: without it, sensors only update over USB::
+
+    openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out firmware-signing.pem
+    openssl pkey -in firmware-signing.pem -pubout -out firmware/firmware-signing.pub.pem
+
 Install the app
 ---------------
 
