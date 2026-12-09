@@ -511,6 +511,11 @@ export interface components {
              * @default false
              */
             server_auth: boolean;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
         };
         /**
          * ManageRequest
