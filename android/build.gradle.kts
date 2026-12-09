@@ -80,7 +80,7 @@ android {
 dependencies {
     val coroutines = "1.11.0"
     val lifecycle = "2.11.1"
-    implementation("com.google.firebase:firebase-messaging:26.0.2")
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
