@@ -6,7 +6,7 @@ nvs partition, which an app-only flash never touches. Overwrites the whole
 partition: a second run keeps the ID and needs --replace to issue a fresh cert
 and passkey.
 
-Needs PKI_API_TOKEN (the CA_TOKEN) and the board on USB.
+Needs PKI_API_TOKEN (the FACTORY_TOKEN) and the board on USB.
 """
 
 import re
@@ -69,8 +69,8 @@ def nvs_csv(key: Path, cert: Path, ca_cert: Path, passkey: int) -> str:
 def main(argv=None) -> int:
     parser = ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", help="Serial port (default: esptool autodetect)")
-    parser.add_argument("--api-url", default=DEFAULT_API_URL, help="CA URL (default: %(default)s)")
-    parser.add_argument("--api-token", default=DEFAULT_API_TOKEN, help="Bearer token for the CA")
+    parser.add_argument("--api-url", default=DEFAULT_API_URL, help="Public API URL (default: %(default)s)")
+    parser.add_argument("--api-token", default=DEFAULT_API_TOKEN, help="Bearer token for the public API")
     parser.add_argument("--replace", action="store_true", help="Replace the board's certificate on a re-run")
     args = parser.parse_args(argv)
 

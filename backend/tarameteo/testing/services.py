@@ -22,6 +22,7 @@ def env_vars():
     """
     return {
         "CA_TOKEN": "test",
+        "FACTORY_TOKEN": "factory",
         "CERT_SELF_SIGNED": "1",
         "INFLUX_PASSWORD": "testtest",  # must be between 8 and 72 characters long
         "INFLUX_TOKEN": "test",

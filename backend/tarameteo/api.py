@@ -136,7 +136,7 @@ def get_queue(request: Request) -> Queue:
 QueueDep = Annotated[Queue, Depends(get_queue)]
 
 
-@app.post("/api/certs", response_model=IssueCertificateResponse, dependencies=[Depends(bearer_token("CA_TOKEN"))])
+@app.post("/api/certs", response_model=IssueCertificateResponse, dependencies=[Depends(bearer_token("FACTORY_TOKEN"))])
 def post_cert(
     request: IssueCertificateRequest,
     ca_client: Annotated[CAClient, Depends(get_ca_client)],

@@ -28,6 +28,7 @@ services:
     environment:
       CA_URL: http://tarameteo-ca/v1/certs
       CA_TOKEN: ${CA_TOKEN}
+      FACTORY_TOKEN: ${FACTORY_TOKEN}
       INFLUX_URL: http://tarameteo-influxdb:8086
       INFLUX_TOKEN: ${INFLUX_TOKEN}
       INFLUX_ORG: ${INFLUX_ORG:-tarameteo}

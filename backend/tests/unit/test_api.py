@@ -92,32 +92,41 @@ def test_metrics_get_http_requests(api_app):
 
 
 @pytest.fixture
-def ca_token(monkeypatch, unique):
+def factory_token(monkeypatch, unique):
     token = unique("text")
-    monkeypatch.setenv("CA_TOKEN", token)
+    monkeypatch.setenv("FACTORY_TOKEN", token)
     return token
 
 
-def test_certs_post_without_token(api_app, ca_token):
+def test_certs_post_without_token(api_app, factory_token):
     """Posting a CSR without the bearer token should be rejected."""
     response = api_app.post("/api/certs", json={"csr_pem": "csr"})
 
     assert_that(response.status_code, equal_to(401))
 
 
-def test_certs_post_server_auth(api_app, ca_token):
+def test_certs_post_with_ca_token(api_app, factory_token, monkeypatch, unique):
+    """The CA token should not issue certificates through the public API."""
+    ca_token = unique("text")
+    monkeypatch.setenv("CA_TOKEN", ca_token)
+
+    response = api_app.post("/api/certs", json={"csr_pem": "csr"}, headers={"Authorization": f"Bearer {ca_token}"})
+
+    assert_that(response.status_code, equal_to(403))
+
+def test_certs_post_server_auth(api_app, factory_token):
     """Server certificates should not be issued through the public API."""
     app.dependency_overrides[get_ca_client] = lambda: None
     response = api_app.post(
         "/api/certs",
         json={"csr_pem": "csr", "server_auth": True},
-        headers={"Authorization": f"Bearer {ca_token}"},
+        headers={"Authorization": f"Bearer {factory_token}"},
     )
 
     assert_that(response.status_code, equal_to(403))
 
 
-def test_certs_post(api_app, ca_token, unique):
+def test_certs_post(api_app, factory_token, unique):
     csr_pem, cert_pem, ca_pem = unique("text"), unique("text"), unique("text")
     serial_number, subject, issuer = unique("integer"), unique("text"), unique("text")
     now = datetime.now(UTC)
@@ -141,7 +150,7 @@ def test_certs_post(api_app, ca_token, unique):
 
     response = api_app.post("/api/certs", json={
         "csr_pem": csr_pem,
-    }, headers={"Authorization": f"Bearer {ca_token}"})
+    }, headers={"Authorization": f"Bearer {factory_token}"})
     assert_that(response.json(), has_entries(
         cert_pem=cert_pem,
         chain_pem=[ca_pem],
@@ -151,7 +160,7 @@ def test_certs_post(api_app, ca_token, unique):
     ))
 
 
-def test_certs_post_already_issued(api_app, ca_token):
+def test_certs_post_already_issued(api_app, factory_token):
     """A CA conflict should reach the caller as a conflict, not a server error."""
     class ConflictCAClient:
         def issue_certificate(self, request):
@@ -161,7 +170,7 @@ def test_certs_post_already_issued(api_app, ca_token):
 
     response = api_app.post("/api/certs", json={
         "csr_pem": "csr",
-    }, headers={"Authorization": f"Bearer {ca_token}"})
+    }, headers={"Authorization": f"Bearer {factory_token}"})
 
     assert_that(response.status_code, equal_to(409))
 
