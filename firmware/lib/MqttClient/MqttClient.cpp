@@ -1,5 +1,4 @@
 #include "MqttClient.h"
-#include "Firmware.h"
 #include "WiFiClientSecureAdapter.h"
 #include <WiFi.h>
 
@@ -15,7 +14,7 @@ MqttClient::MqttClient(FactoryIdentity &identity, StationSettings &settings)
 }
 
 bool MqttClient::begin() {
-  _mqttClient.setBufferSize(PACKET_BUFFER_SIZE);
+  _mqttClient.setBufferSize(BUFFER_SIZE);
 
   // Load client certificates for mTLS authentication
   // Wrap WiFiClientSecure with adapter to match IWiFiClient interface
@@ -170,7 +169,8 @@ bool MqttClient::publishWeatherData(const WeatherData &data) {
     }
   }
 
-  char payload[MQTT_BUFFER_SIZE];
+  // Static: off the stack a TLS reconnect below needs.
+  static char payload[BUFFER_SIZE];
 
   // Publish with retries; each attempt reports how many retries preceded it.
   for (int retryCount = 0; retryCount <= MAX_RETRIES; retryCount++) {
@@ -179,7 +179,7 @@ bool MqttClient::publishWeatherData(const WeatherData &data) {
       delay(1000 * retryCount);
     }
 
-    if (!buildPayload(data, retryCount, payload, sizeof(payload))) {
+    if (!encodeWeatherData(data, retryCount, payload, sizeof(payload))) {
       setError("Failed to build JSON payload");
       return false;
     }
@@ -220,48 +220,6 @@ void MqttClient::disconnect() {
     _mqttClient.disconnect();
     delay(100);
   }
-}
-
-bool MqttClient::buildPayload(const WeatherData &data, int retryCount, char *buffer, size_t size) {
-  StaticJsonDocument<MQTT_BUFFER_SIZE> doc;
-
-  // The backend parses this payload; keep backend/tests/unit/test_readings.py in sync.
-  doc["timestamp"] = data.timestamp;
-  doc["temperature"] = data.temperature;
-  doc["humidity"] = data.humidity;
-  doc["pressure"] = data.pressure;
-  doc["latitude"] = data.location.latitude;
-  doc["longitude"] = data.location.longitude;
-
-  if (data.label[0] != '\0') {
-    doc["label"] = data.label;
-  }
-
-  if (data.altitude != 0) {
-    doc["altitude"] = data.altitude;
-  }
-
-  if (data.rssi != 0) {
-    doc["rssi"] = data.rssi;
-  }
-
-  if (retryCount > 0) {
-    doc["retry_count"] = retryCount;
-  }
-
-  // Which updates worked: the backend stores them with the reading.
-  doc["board"] = FIRMWARE_BOARD;
-  doc["firmware"] = FIRMWARE_VERSION;
-  if (data.firmwareFailed[0] != '\0') {
-    doc["firmware_failed"] = data.firmwareFailed;
-  }
-
-  size_t len = serializeJson(doc, buffer, size);
-  if (len == 0 || len >= size) {
-    return false;
-  }
-
-  return true;
 }
 
 void MqttClient::setError(const char *error) {
