@@ -29,6 +29,7 @@ from tarameteo.alerts import Alert, AlertCreate, AlertRule, AlertStore, ManageRe
 from tarameteo.auth import bearer_token
 from tarameteo.ca_client import (
     CAClient,
+    IssueCertificateError,
     IssueCertificateRequest,
     IssueCertificateResponse,
     get_ca_client,
@@ -143,7 +144,12 @@ def post_cert(
     # Server certificates are issued on the internal network only (mosquitto-init calls the CA directly).
     if request.server_auth:
         raise HTTPException(status_code=403, detail="Server certificates are not issued through the public API")
-    return ca_client.issue_certificate(request)
+    try:
+        return ca_client.issue_certificate(request)
+    except IssueCertificateError as e:
+        if e.status_code in (400, 409):
+            raise HTTPException(status_code=e.status_code, detail=e.reason) from e
+        raise
 
 
 BBOX_DESCRIPTION = "Map area as west,south,east,north in degrees; west > east crosses the antimeridian"

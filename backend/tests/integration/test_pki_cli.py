@@ -7,7 +7,7 @@ from tarameteo.pki_cli import main
 
 def test_main(api_service, tmp_path, unique):
     """The main function should generate a private key, a signed cert, and a CA cert."""
-    device_id = unique("text")
+    device_id = unique("sensor_id")
     api_url = f"http://{api_service.ip}/api/certs"
     api_token = api_service.env["CA_TOKEN"]
     ret = main(["--output-dir", str(tmp_path), "issue", "--api-url", api_url, "--api-token", api_token, device_id])

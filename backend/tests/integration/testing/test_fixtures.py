@@ -11,7 +11,7 @@ from hamcrest import (
 
 def test_make_certs(make_certs):
     """Making certs should return the path to a cafile, certfile, and keyfile."""
-    certs = make_certs("client-id")
+    certs = make_certs("tm-c11e17")
     assert_that(Path(certs['cafile']).read_text(), all_of(
         contains_string("-----BEGIN CERTIFICATE-----"),
         contains_string("-----END CERTIFICATE-----"),

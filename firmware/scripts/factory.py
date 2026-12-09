@@ -3,7 +3,8 @@
 Uses the board's MAC as its sensor ID (the cert CN), picks a random BLE passkey,
 issues the cert through the CA, then writes cert, key, CA and passkey into the
 nvs partition, which an app-only flash never touches. Overwrites the whole
-partition: a second run keeps the ID but issues a fresh cert and passkey.
+partition: a second run keeps the ID and needs --replace to issue a fresh cert
+and passkey.
 
 Needs PKI_API_TOKEN (the CA_TOKEN) and the board on USB.
 """
@@ -70,11 +71,12 @@ def main(argv=None) -> int:
     parser.add_argument("--port", help="Serial port (default: esptool autodetect)")
     parser.add_argument("--api-url", default=DEFAULT_API_URL, help="CA URL (default: %(default)s)")
     parser.add_argument("--api-token", default=DEFAULT_API_TOKEN, help="Bearer token for the CA")
+    parser.add_argument("--replace", action="store_true", help="Replace the board's certificate on a re-run")
     args = parser.parse_args(argv)
 
     port = ["--port", args.port] if args.port else []
     # NOTE: the last 24 MAC bits are unique within one Espressif OUI but not across
-    # them, and a re-run keeps the ID; check it against the API before big batches.
+    # them, and a re-run keeps the ID; the CA refuses a second cert without --replace.
     sensor_id = f"tm-{board_mac(port)[-6:]}"
     passkey = 100000 + secrets.randbelow(900000)  # always 6 digits on the sticker
     offset, size = nvs_partition(PARTITIONS)
@@ -89,6 +91,7 @@ def main(argv=None) -> int:
                 common_name=sensor_id,
                 no_expiry=True,
                 key_algorithm=KeyAlgorithm.RSA,
+                replace=args.replace,
             )
         if result.status is not IssueStatus.ISSUED:
             print(result.to_text(), end="", file=sys.stderr)

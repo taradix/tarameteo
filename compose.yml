@@ -75,9 +75,11 @@ services:
         condition: service_completed_successfully
     volumes:
       - ca-tls:/tls:ro
+      - ca-issued:/issued
     environment:
       CA_KEY: /tls/ca.key
       CA_CERT: /tls/ca.pem
+      CA_ISSUED: /issued/issued.jsonl
       CA_TOKEN: ${CA_TOKEN}
     networks:
       default:
@@ -271,6 +273,7 @@ networks:
 
 volumes:
   alert-data:
+  ca-issued:
   ca-tls:
   ca-trust:
   influxdb-data:

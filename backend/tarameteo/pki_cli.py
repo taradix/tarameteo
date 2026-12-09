@@ -185,6 +185,7 @@ def issue(
     server_auth: bool = False,
     san_dns: list[str] | None = None,
     san_ip: list[str] | None = None,
+    replace: bool = False,
 ) -> IssueResult:
     key_spec = KeySpec(algorithm=key_algorithm)
     key_pem = generate_key_pem(key_spec)
@@ -195,6 +196,7 @@ def issue(
         no_expiry=no_expiry,
         client_auth=client_auth,
         server_auth=server_auth,
+        replace=replace,
     )
 
     try:
@@ -342,6 +344,11 @@ def make_args_parser():
         help="Filename stem for key/cert output (default: device_id)",
     )
     issue_parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="Replace the certificate already issued for the device",
+    )
+    issue_parser.add_argument(
         "device_id",
         help="Device identifier (used as Common Name in certificate)",
     )
@@ -393,6 +400,7 @@ def main(argv=None) -> int:
                     server_auth=server_auth,
                     san_dns=args.san_dns,
                     san_ip=args.san_ip,
+                    replace=args.replace,
                 )
 
         case command:

@@ -36,6 +36,7 @@ from tarameteo.alert_checker import AlertService
 from tarameteo.alerts import Alert, AlertStore
 from tarameteo.api import app, get_alert_store, get_ts_reader, stream_sensor_weather
 from tarameteo.ca_client import (
+    IssueCertificateError,
     IssueCertificateRequest,
     IssueCertificateResponse,
     get_ca_client,
@@ -149,6 +150,20 @@ def test_certs_post(api_app, ca_token, unique):
         issuer=issuer,
     ))
 
+
+def test_certs_post_already_issued(api_app, ca_token):
+    """A CA conflict should reach the caller as a conflict, not a server error."""
+    class ConflictCAClient:
+        def issue_certificate(self, request):
+            raise IssueCertificateError("CA rejected certificate request", "POST", "/v1/certs", status_code=409)
+
+    app.dependency_overrides[get_ca_client] = lambda: ConflictCAClient()
+
+    response = api_app.post("/api/certs", json={
+        "csr_pem": "csr",
+    }, headers={"Authorization": f"Bearer {ca_token}"})
+
+    assert_that(response.status_code, equal_to(409))
 
 def located(name, latitude="45.5", longitude="-73.6"):
     return {"device_id": name, "latitude": latitude, "longitude": longitude}
