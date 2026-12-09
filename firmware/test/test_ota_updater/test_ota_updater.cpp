@@ -15,11 +15,22 @@ void setUp(void) { prefs.clear(); }
 
 void tearDown(void) { prefs.end(); }
 
+// 384 bytes of 00 01 02 repeated, whose base64 "AAEC" shows a wrong bit order.
+static std::string repeat(const std::string &text, size_t times) {
+  std::string out;
+  for (size_t i = 0; i < times; i++) {
+    out += text;
+  }
+  return out;
+}
+static const std::string SIGNATURE = repeat("AAEC", 128);
+
 // What the backend publishes, with field overrides.
 static std::string manifest(const std::string &version = "\"1.2.0\"", const std::string &sha256 = SHA256,
-                            const std::string &size = "1048576") {
-  return "{\"version\":" + version + ",\"sha256\":\"" + sha256 + "\",\"size\":" + size +
-         ",\"url\":\"https://meteo.taram.ca/api/firmware/esp32/1.2.0.bin\"}";
+                            const std::string &size = "1048576", const std::string &signature = SIGNATURE,
+                            const std::string &url = "https://meteo.taram.ca/api/firmware/esp32/1.2.0.bin") {
+  return "{\"version\":" + version + ",\"sha256\":\"" + sha256 + "\",\"size\":" + size + ",\"url\":\"" + url +
+         "\",\"signature\":\"" + signature + "\"}";
 }
 
 void test_parse_manifest() {
@@ -34,6 +45,34 @@ void test_parse_manifest() {
   for (int i = 0; i < 32; i += 8) {
     TEST_ASSERT_EQUAL_UINT8_ARRAY(sha256, m.sha256 + i, 8);
   }
+  const uint8_t signature[] = {0x00, 0x01, 0x02};
+  for (int i = 0; i < 384; i += 3) {
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(signature, m.signature + i, 3);
+  }
+}
+
+void test_parse_manifest_of_the_largest_message() {
+  // Version and board at their longest, padded with spaces to MAX_MESSAGE_BYTES.
+  std::string version(64, 'v');
+  std::string url = "https://meteo.taram.ca/api/firmware/" + std::string(64, 'b') + "/" + version + ".bin";
+  std::string json = manifest("\"" + version + "\"", SHA256, "1966080", SIGNATURE, url);
+  json.insert(json.size() - 1, std::string(FirmwareManifest::MAX_MESSAGE_BYTES - json.size(), ' '));
+  FirmwareManifest m;
+
+  TEST_ASSERT_EQUAL(FirmwareManifest::MAX_MESSAGE_BYTES, json.size());
+  TEST_ASSERT_TRUE(parseManifest(json.c_str(), json.size(), m));
+  TEST_ASSERT_EQUAL_STRING(url.c_str(), m.url);
+}
+
+void test_signed_text_is_board_version_size_and_sha256() {
+  std::string json = manifest();
+  FirmwareManifest m;
+  TEST_ASSERT_TRUE(parseManifest(json.c_str(), json.size(), m));
+  char text[200];
+
+  TEST_ASSERT_TRUE(signedText("esp32s3", m, text, sizeof(text)));
+  TEST_ASSERT_EQUAL_STRING((std::string("esp32s3 1.2.0 1048576 ") + SHA256).c_str(), text);
+  TEST_ASSERT_FALSE(signedText("esp32s3", m, text, 80)); // Doesn't fit
 }
 
 void test_parse_manifest_rejects_malformed() {
@@ -45,6 +84,10 @@ void test_parse_manifest_rejects_malformed() {
       manifest("\"1.2.0\"", std::string(64, 'A')),                                     // uppercase hex
       manifest("\"1.2.0\"", std::string(64, 'g')),                                     // not hex
       manifest("\"1.2.0\"", SHA256, "0"),                                              // no size
+      manifest("\"1.2.0\"", SHA256, "1048576", ""),                                    // no signature
+      manifest("\"1.2.0\"", SHA256, "1048576", SIGNATURE.substr(4)),                   // short signature
+      manifest("\"1.2.0\"", SHA256, "1048576", SIGNATURE.substr(4) + "AA=="),          // padded
+      manifest("\"1.2.0\"", SHA256, "1048576", SIGNATURE.substr(4) + "AA*C"),          // not base64
       "{\"version\":\"1.2.0\",\"sha256\":\"" + std::string(SHA256) + "\",\"size\":1}", // no url
   };
   for (const std::string &json : bad) {
@@ -170,6 +213,8 @@ int main(int argc, char **argv) {
   UNITY_BEGIN();
   RUN_TEST(test_parse_manifest);
   RUN_TEST(test_parse_manifest_rejects_malformed);
+  RUN_TEST(test_parse_manifest_of_the_largest_message);
+  RUN_TEST(test_signed_text_is_board_version_size_and_sha256);
   RUN_TEST(test_updates_are_enabled_for_releases_with_auto_update_on);
   RUN_TEST(test_should_update_to_another_version);
   RUN_TEST(test_should_not_update);

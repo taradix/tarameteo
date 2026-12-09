@@ -19,6 +19,42 @@ static bool parseHex(const char *hex, uint8_t *out, size_t bytes) {
   return true;
 }
 
+static int base64Value(char c) {
+  if (c >= 'A' && c <= 'Z') {
+    return c - 'A';
+  }
+  if (c >= 'a' && c <= 'z') {
+    return c - 'a' + 26;
+  }
+  if (c >= '0' && c <= '9') {
+    return c - '0' + 52;
+  }
+  return c == '+' ? 62 : c == '/' ? 63 : -1;
+}
+
+// Exactly bytes of standard base64, which has no padding when bytes is a multiple of 3.
+static bool parseBase64(const char *text, uint8_t *out, size_t bytes) {
+  if (!text || bytes % 3 != 0 || strlen(text) != bytes / 3 * 4) {
+    return false;
+  }
+  uint32_t bits = 0;
+  int count = 0;
+  size_t n = 0;
+  for (const char *c = text; *c; c++) {
+    int v = base64Value(*c);
+    if (v < 0) {
+      return false;
+    }
+    bits = (bits << 6) | (uint32_t)v;
+    count += 6;
+    if (count >= 8) {
+      count -= 8;
+      out[n++] = (uint8_t)(bits >> count);
+    }
+  }
+  return n == bytes;
+}
+
 // Copies src into dst when it fits, else false.
 template <size_t N> static bool copyField(char (&dst)[N], const char *src) {
   if (!src || src[0] == '\0' || strlen(src) >= N) {
@@ -29,7 +65,8 @@ template <size_t N> static bool copyField(char (&dst)[N], const char *src) {
 }
 
 bool parseManifest(const char *json, size_t length, FirmwareManifest &out) {
-  StaticJsonDocument<512> doc;
+  // Copies the strings, so it holds a whole message and the object.
+  StaticJsonDocument<1024> doc;
   if (deserializeJson(doc, json, length)) {
     return false;
   }
@@ -37,7 +74,19 @@ bool parseManifest(const char *json, size_t length, FirmwareManifest &out) {
   // The backend writes the sha256 in lowercase hex (hashlib.hexdigest).
   return out.size > 0 && copyField(out.version, doc["version"].as<const char *>()) &&
          copyField(out.url, doc["url"].as<const char *>()) &&
-         parseHex(doc["sha256"].as<const char *>(), out.sha256, sizeof(out.sha256));
+         parseHex(doc["sha256"].as<const char *>(), out.sha256, sizeof(out.sha256)) &&
+         parseBase64(doc["signature"].as<const char *>(), out.signature, sizeof(out.signature));
+}
+
+bool signedText(const char *board, const FirmwareManifest &manifest, char *out, size_t size) {
+  int n = snprintf(out, size, "%s %s %lu ", board, manifest.version, (unsigned long)manifest.size);
+  if (n < 0 || (size_t)n + 2 * sizeof(manifest.sha256) >= size) {
+    return false;
+  }
+  for (uint8_t byte : manifest.sha256) {
+    n += snprintf(out + n, size - n, "%02x", byte);
+  }
+  return true;
 }
 
 bool updatesEnabled(const char *running, bool autoUpdate) {
@@ -106,7 +155,32 @@ void OtaUpdater::setError(const char *error) {
 #include <Update.h>
 #include <WiFiClientSecure.h>
 #include <esp_ota_ops.h>
+#include <mbedtls/pk.h>
 #include <mbedtls/sha256.h>
+
+// firmware/firmware-signing.pub.pem, embedded NUL-terminated (board_build.embed_txtfiles).
+extern const char SIGNING_KEY[] asm("_binary_firmware_signing_pub_pem_start");
+
+bool verifyManifest(const FirmwareManifest &manifest, const char *board) {
+  char text[16 + FirmwareManifest::MAX_VERSION_BYTES + 96];
+  if (!signedText(board, manifest, text, sizeof(text))) {
+    return false;
+  }
+  uint8_t hash[32];
+  mbedtls_sha256_ret(reinterpret_cast<const uint8_t *>(text), strlen(text), hash, 0);
+  mbedtls_pk_context key;
+  mbedtls_pk_init(&key);
+  // PEM's length counts its NUL.
+  bool ok =
+      mbedtls_pk_parse_public_key(&key, reinterpret_cast<const uint8_t *>(SIGNING_KEY), strlen(SIGNING_KEY) + 1) == 0;
+  if (ok) {
+    mbedtls_pk_rsassa_pss_options options = {MBEDTLS_MD_SHA256, sizeof(hash)};
+    ok = mbedtls_pk_verify_ext(MBEDTLS_PK_RSASSA_PSS, &options, &key, MBEDTLS_MD_SHA256, hash, sizeof(hash),
+                               manifest.signature, sizeof(manifest.signature)) == 0;
+  }
+  mbedtls_pk_free(&key);
+  return ok;
+}
 
 bool OtaUpdater::isPendingVerify() {
   esp_ota_img_states_t state;

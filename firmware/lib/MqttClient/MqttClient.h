@@ -4,26 +4,16 @@
 #include <Arduino.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
-#include <ArduinoJson.h>
 #include "FactoryIdentity.h"
 #include "StationSettings.h"
-
-struct WeatherData {
-    float temperature;
-    float pressure;
-    float humidity;
-    float altitude;
-    int rssi;
-    unsigned long timestamp;
-    Location location;
-    const char* label;  // Empty when the owner gave none
-    const char* firmwareFailed;  // The last version that failed to install, empty when none did
-};
+#include "WeatherData.h"
 
 class MqttClient {
 public:
     static const int MAX_RETRIES = 3;
-    static const int MQTT_BUFFER_SIZE = 512;
+    // Every packet in or out, a manifest of FirmwareManifest::MAX_MESSAGE_BYTES and its
+    // firmware/<board> topic, and the JSON of a reading.
+    static const int BUFFER_SIZE = 1024;
     static const int DNS_RETRIES = 3;
     static const int DNS_RETRY_DELAY_MS = 2000;
 
@@ -52,7 +42,6 @@ private:
     WiFiClientSecure _wifiClientSecure;
     PubSubClient _mqttClient;
 
-    bool buildPayload(const WeatherData& data, int retryCount, char* buffer, size_t size);
     void setError(const char* error);
 };
 

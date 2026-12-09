@@ -481,6 +481,11 @@ export interface components {
              * @description Where the boards download the image
              */
             url: string;
+            /**
+             * Signature
+             * @description Base64 RSA-PSS signature by the release key of '<board> <version> <size> <sha256>'
+             */
+            signature: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1430,7 +1435,9 @@ export interface operations {
     put_firmware_api_firmware__board___version__bin_put: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
+                /** @description Base64 signature, see FirmwareManifest */
+                "X-Firmware-Signature": string;
                 authorization?: string | null;
             };
             path: {

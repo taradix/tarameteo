@@ -110,17 +110,23 @@ static void checkForUpdate() {
   if (!updatesEnabled(FIRMWARE_VERSION, settings.getAutoUpdate())) {
     return;
   }
-  static char payload[MqttClient::MQTT_BUFFER_SIZE];
+  static char payload[FirmwareManifest::MAX_MESSAGE_BYTES + 1];
   size_t length = mqttClient.readRetained("firmware/" FIRMWARE_BOARD, payload, sizeof(payload), MANIFEST_TIMEOUT_MS);
   if (length == 0) {
     return; // Nothing released for this board yet
   }
-  FirmwareManifest manifest;
+  static FirmwareManifest manifest; // Static, off the stack the download's TLS needs
   if (!parseManifest(payload, length, manifest)) {
     Serial.println("Firmware manifest: invalid, ignored");
     return;
   }
   if (!shouldUpdate(FIRMWARE_VERSION, manifest.version, ota.getBad())) {
+    return;
+  }
+  // Not marked bad: whoever published a manifest without the release key's signature
+  // could otherwise block that version here.
+  if (!verifyManifest(manifest, FIRMWARE_BOARD)) {
+    Serial.println("Firmware manifest: not signed by the release key, ignored");
     return;
   }
   mqttClient.disconnect(); // Frees its TLS session for the download's

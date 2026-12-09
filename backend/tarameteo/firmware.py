@@ -18,6 +18,10 @@ MAX_SIZE = 0x1E0000
 ESP_IMAGE_MAGIC = 0xE9
 # Board and version name path segments, so no dots first (no "..").
 NAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$"
+# The longest manifest a board takes, FirmwareManifest::MAX_MESSAGE_BYTES in firmware/lib/OtaUpdater.
+MAX_MANIFEST_BYTES = 896
+# The RSA-3072 PSS signatures the boards verify, in bytes.
+SIGNATURE_BYTES = 384
 
 
 class FirmwareManifest(BaseModel):
@@ -27,6 +31,9 @@ class FirmwareManifest(BaseModel):
     sha256: str = Field(..., description="SHA-256 of the image, in lowercase hex")
     size: int = Field(..., description="Size of the image in bytes")
     url: str = Field(..., description="Where the boards download the image")
+    signature: str = Field(
+        ..., description="Base64 RSA-PSS signature by the release key of '<board> <version> <size> <sha256>'",
+    )
 
 
 @define
@@ -50,14 +57,20 @@ class FirmwareStore:
         path = self.root / board / f"{version}.bin"
         return path if path.is_file() else None
 
-    def add(self, board: str, version: str, data: bytes) -> FirmwareManifest:
-        """Store the image and make it the board's latest. Return its manifest."""
+    def add(self, board: str, version: str, data: bytes, signature: str) -> FirmwareManifest:
+        """Store the image and make it the board's latest. Return its manifest.
+
+        Raise ValueError, storing nothing, for a manifest longer than the boards take.
+        """
         manifest = FirmwareManifest(
             version=version,
             sha256=hashlib.sha256(data).hexdigest(),
             size=len(data),
             url=f"{self.base_url}/api/firmware/{board}/{version}.bin",
+            signature=signature,
         )
+        if len(manifest.model_dump_json()) > MAX_MANIFEST_BYTES:
+            raise ValueError(f"Manifest is longer than the {MAX_MANIFEST_BYTES} bytes boards take")
         directory = self.root / board
         atomic_write([
             (directory / f"{version}.bin", data, 0o644),

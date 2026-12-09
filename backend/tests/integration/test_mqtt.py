@@ -132,7 +132,9 @@ def make_device_consumer(mosquitto_service, make_certs, unique):
 
 @pytest.fixture
 def manifest():
-    return FirmwareManifest(version="1.2.0", sha256="0" * 64, size=1024, url="https://example.test/1.2.0.bin")
+    return FirmwareManifest(
+        version="1.2.0", sha256="0" * 64, size=1024, url="https://example.test/1.2.0.bin", signature="A" * 512,
+    )
 
 
 async def _first_message(make_device_consumer, topic: str, timeout: float) -> MQTTMessage | None:
