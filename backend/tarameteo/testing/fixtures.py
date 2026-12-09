@@ -61,7 +61,7 @@ def make_certs(ca_client, tmp_path):
     def func(cn, path=tmp_path):
         key_pem = generate_key_pem()
         csr_pem = create_csr_pem(key_pem, cn)
-        request = IssueCertificateRequest(csr_pem=csr_pem)
+        request = IssueCertificateRequest(csr_pem=csr_pem, replace=True)
         response = ca_client.issue_certificate(request)
 
         key_path = path / f"{cn}.key"

@@ -20,7 +20,7 @@ from tarameteo.pki import create_csr_pem
 
 
 def test_ca_issue_certificate(ca_client, unique):
-    device_id = unique("text")
+    device_id = unique("sensor_id")
     key_pem = generate_key_pem()
     csr_pem = create_csr_pem(key_pem, device_id)
 

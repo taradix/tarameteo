@@ -36,6 +36,7 @@ class IssueCertificateRequest(BaseModel):
     no_expiry: bool = False
     client_auth: bool = True
     server_auth: bool = False
+    replace: bool = False
 
 
 IssueCertificateResponse = CertificateMaterial

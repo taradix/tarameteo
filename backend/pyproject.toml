@@ -51,6 +51,7 @@ tarameteo-services = "tarameteo.testing.services"
 
 [project.entry-points."pytest_unique"]
 subject = "tarameteo.testing.unique:unique_subject"
+sensor_id = "tarameteo.testing.unique:unique_sensor_id"
 
 [project.scripts]
 tarameteo-pki = "tarameteo.pki_cli:main"

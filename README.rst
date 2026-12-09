@@ -16,7 +16,7 @@ Provision a new sensor
 Every sensor runs the same firmware; its identity lives in the nvs
 partition. On a new board, flash the firmware, then give it an identity::
 
-    export PKI_API_TOKEN=<CA_TOKEN>
+    export PKI_API_TOKEN=<FACTORY_TOKEN>
     make -C firmware factory PORT=<serial_port>
 
 This derives the sensor ID from the board's MAC (like ``tm-3f9a1c``), issues

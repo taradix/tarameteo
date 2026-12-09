@@ -1696,6 +1696,11 @@
             "type": "boolean",
             "title": "Server Auth",
             "default": false
+          },
+          "replace": {
+            "type": "boolean",
+            "title": "Replace",
+            "default": false
           }
         },
         "type": "object",

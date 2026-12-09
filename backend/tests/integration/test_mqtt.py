@@ -22,7 +22,7 @@ from tarameteo.mqtt import (
 @pytest.fixture
 def make_mqtt_consumer(mosquitto_service, make_certs, unique):
     created: list[MQTTConsumer] = []
-    certs = make_certs("weather-consumer")
+    certs = make_certs("tm-c0ffee")
 
     def _make(topic: str, on_message):
         consumer = MQTTConsumer(
@@ -52,8 +52,8 @@ def mqtt_publisher(mosquitto_service, make_certs):
     with MQTTBase(
         host=mosquitto_service.ip,
         port=8883,
-        client_id="test-device",
-        **make_certs("test-device"),
+        client_id="tm-de71ce",
+        **make_certs("tm-de71ce"),
     ) as base:
         assert base.wait_connected(), "publisher did not connect"
         yield base._client
@@ -71,12 +71,12 @@ async def test_mqtt_receive_message(make_mqtt_consumer, mqtt_publisher):
         loop.call_soon_threadsafe(received.set)
 
     make_mqtt_consumer("weather/+/event", handler)
-    mqtt_publisher.publish(topic="weather/test-device/event", payload=json.dumps("data"))
+    mqtt_publisher.publish(topic="weather/tm-de71ce/event", payload=json.dumps("data"))
 
     await asyncio.wait_for(received.wait(), timeout=10.0)
 
     assert_that(messages, contains_exactly(has_properties(
-        topic="weather/test-device/event",
+        topic="weather/tm-de71ce/event",
         data="data",
         qos=0,
         retain=False,
@@ -96,7 +96,7 @@ async def test_mqtt_receive_message_published_while_offline(make_mqtt_consumer, 
 
     consumer = make_mqtt_consumer("weather/+/event", handler)
     consumer._client.loop_stop()
-    mqtt_publisher.publish(topic="weather/test-device/event", payload=json.dumps("data")).wait_for_publish(timeout=5)
+    mqtt_publisher.publish(topic="weather/tm-de71ce/event", payload=json.dumps("data")).wait_for_publish(timeout=5)
     consumer._client.loop_start()
 
     await asyncio.wait_for(received.wait(), timeout=10.0)
@@ -110,7 +110,7 @@ def make_device_consumer(mosquitto_service, make_certs, unique):
     created: list[MQTTConsumer] = []
 
     def _make(topic: str, on_message):
-        name = unique("text")
+        name = unique("sensor_id")
         consumer = MQTTConsumer(
             host=mosquitto_service.ip,
             port=8883,
@@ -161,7 +161,7 @@ async def test_publish_manifest_reaches_boards(mosquitto_service, make_certs, ma
         "MQTT_BROKER_PORT": "8884",
         "MQTT_USERNAME": "admin",
         "MQTT_PASSWORD": "test",
-        "MQTT_CA_PATH": make_certs("weather-consumer")["cafile"],
+        "MQTT_CA_PATH": make_certs("tm-c0ffee")["cafile"],
     })
 
     message = await _first_message(make_device_consumer, f"firmware/{board}", timeout=10.0)
