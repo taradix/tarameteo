@@ -1,14 +1,35 @@
 TaraMeteo
 =========
 
-.. image:: https://github.com/taradix/tarameteo/workflows/test/badge.svg
-    :target: https://github.com/taradix/tarameteo/actions
+.. image:: https://github.com/taradix/tarameteo/actions/workflows/test.yml/badge.svg
+   :target: https://github.com/taradix/tarameteo/actions/workflows/test.yml
+   :alt: Test
 .. image:: https://img.shields.io/github/v/release/taradix/tarameteo?filter=firmware-v*&sort=date
-    :target: https://github.com/taradix/tarameteo/releases?q=firmware-v&expanded=true
+   :target: https://github.com/taradix/tarameteo/releases?q=firmware-v&expanded=true
+   :alt: Firmware release
 .. image:: https://img.shields.io/github/v/release/taradix/tarameteo?filter=android-v*&sort=date
-    :target: https://github.com/taradix/tarameteo/releases?q=android-v&expanded=true
+   :target: https://github.com/taradix/tarameteo/releases?q=android-v&expanded=true
+   :alt: Android release
 
-Weather in Notre-Dame-du-Laus.
+Weather stations with firmware and Android app.
+
+Setup
+-----
+
+Copy ``.env.example`` to ``.env`` and fill in the values:
+
+.. code-block:: text
+
+    cp .env.example .env
+
+Issue the first certificate, as described in `taracert
+<https://github.com/taradix/taracert#first-certificate>`_.
+
+Deploy:
+
+.. code-block:: text
+
+    make deploy
 
 Provision a new sensor
 ----------------------
