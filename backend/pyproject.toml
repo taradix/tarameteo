@@ -48,6 +48,7 @@ check = [
 [project.entry-points."pytest11"]
 tarameteo = "tarameteo.testing.fixtures"
 tarameteo-services = "tarameteo.testing.services"
+taraqueue-queue = "taraqueue.testing.queue"
 
 [project.entry-points."pytest_unique"]
 subject = "tarameteo.testing.unique:unique_subject"
