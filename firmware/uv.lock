@@ -1171,11 +1171,11 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'test'", specifier = ">=9.0.0,<10.0.0" },
     { name = "pytest-asyncio", marker = "extra == 'test'", specifier = ">=1.3.0,<2.0.0" },
     { name = "pytest-unique", marker = "extra == 'test'", specifier = ">=0.1.8,<1.0.0" },
-    { name = "pytest-xdocker", marker = "extra == 'test'", specifier = ">=0.5.0,<1.0.0" },
+    { name = "pytest-xdocker", marker = "extra == 'test'", specifier = ">=0.5.1,<1.0.0" },
     { name = "ruff", marker = "extra == 'check'", specifier = ">=0.15.0,<1.0.0" },
     { name = "sqlalchemy", specifier = ">=2.0.37,<3.0.0" },
     { name = "taralog", specifier = ">=1.0.0,<2.0.0" },
-    { name = "taraqueue", specifier = ">=0.6.3,<1.0.0" },
+    { name = "taraqueue", specifier = ">=0.7.1,<1.0.0" },
     { name = "urllib3", specifier = ">=2.0.0,<3.0.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34.0,<1.0.0" },
     { name = "yarl", specifier = ">=1.22.0,<2.0.0" },
@@ -1205,14 +1205,14 @@ requires-dist = [
 
 [[package]]
 name = "taraqueue"
-version = "0.6.4"
+version = "0.7.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "yarl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/15/93/5c29ebf2038b16bc7fb3a319cb65e2cc9532edaf2aae3f5e866cf4f952a6/taraqueue-0.6.4.tar.gz", hash = "sha256:612b5ba5551e4779c47a833756ae51b419e0aa11356a45b127dc452afb5d9fb1", size = 197842, upload-time = "2026-11-28T01:24:00.831Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f9/ae/fee14a8266cd12e8f24d5217eff82389106016e34a8a31e3113687973a97/taraqueue-0.7.1.tar.gz", hash = "sha256:fc384c4b071b9360c27f0d9e8a32bf4e1a3260f9564526d7e36d4b8a24b40cd9", size = 198126, upload-time = "2026-12-10T20:04:12.072Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a1/a8/1b5679e0868ebe660570374d4eebc7d7d31c662ded1541f85c75e639e675/taraqueue-0.6.4-py3-none-any.whl", hash = "sha256:460b84327caf4a0d92fb8474febdcbd758dac349d7d289f4bbf36fd3744f9eba", size = 9595, upload-time = "2026-11-28T01:24:00.096Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/1b/b1fa7e275100e4e42b23835385680e98d8a09e3981922c8584f3fa60fe9a/taraqueue-0.7.1-py3-none-any.whl", hash = "sha256:69020ab0b3d40fab95f6c4edb58cd9129e017104a4e9919499bc59348b336cf2", size = 8243, upload-time = "2026-12-10T20:04:11.064Z" },
 ]
 
 [[package]]
