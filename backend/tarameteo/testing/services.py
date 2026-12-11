@@ -132,6 +132,14 @@ def mosquitto_service(compose_server):
 
 
 @pytest.fixture(scope="session")
+def certbot_service(compose_server):
+    """Certbot service fixture, with a self-signed dev cert."""
+    server = compose_server("Ready")
+    with server.run("certbot") as service:
+        yield service
+
+
+@pytest.fixture(scope="session")
 def nginx_service(compose_server):
     """Nginx service fixture."""
     server = compose_server("start worker process")
