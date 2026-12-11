@@ -228,8 +228,11 @@ services:
       - certbot-certs:/etc/letsencrypt:ro
       - ./nginx/conf.d/:/etc/nginx/conf.d/:ro
       - ./nginx/docker-entrypoint.d/40-trusted-proxies.sh:/docker-entrypoint.d/40-trusted-proxies.sh:ro
+      - ./nginx/docker-entrypoint.d/50-reload-on-cert-change.sh:/docker-entrypoint.d/50-reload-on-cert-change.sh:ro
     environment:
       NGINX_TRUSTED_PROXIES: ${NGINX_TRUSTED_PROXIES:-}
+      CERT_RELOAD_INTERVAL: ${CERT_RELOAD_INTERVAL:-300}
+      CERT_RELOAD_FILE: ${CERT_RELOAD_FILE:-/etc/letsencrypt/live/fullchain.pem}
     networks:
       default:
         aliases:
