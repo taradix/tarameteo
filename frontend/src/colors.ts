@@ -1,4 +1,5 @@
-// Okabe–Ito palette: colorblind-safe.
+// Okabe–Ito palette: colorblind-safe. Black and yellow are left out because
+// they vanish on the dark (black) and light (white) backgrounds respectively.
 const PALETTE = [
   "#0072B2", // blue
   "#E69F00", // orange
@@ -6,8 +7,6 @@ const PALETTE = [
   "#CC79A7", // reddish purple
   "#56B4E9", // sky blue
   "#D55E00", // vermillion
-  "#F0E442", // yellow
-  "#000000", // black
 ];
 
 function hash(s: string): number {
