@@ -24,6 +24,7 @@ def env_vars():
         "CA_TOKEN": "test",
         "FACTORY_TOKEN": "factory",
         "CERT_SELF_SIGNED": "1",
+        "CERT_RELOAD_INTERVAL": "1",
         "INFLUX_PASSWORD": "testtest",  # must be between 8 and 72 characters long
         "INFLUX_TOKEN": "test",
         "MQTT_PASSWORD": "test",
@@ -128,6 +129,14 @@ def mosquitto_service(compose_server):
     """Mosquitto service fixture."""
     server = compose_server("mosquitto version 2.0.* running")
     with server.run("mosquitto") as service:
+        yield service
+
+
+@pytest.fixture(scope="session")
+def certbot_service(compose_server):
+    """Certbot service fixture, with a self-signed dev cert."""
+    server = compose_server("Ready")
+    with server.run("certbot") as service:
         yield service
 
 
