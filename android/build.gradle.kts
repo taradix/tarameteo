@@ -88,7 +88,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:$lifecycle")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:$lifecycle")
     implementation("androidx.navigation:navigation-compose:2.10.2")
-    implementation("com.google.maps.android:maps-compose:9.0.1")
+    implementation("com.google.maps.android:maps-compose:10.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutines")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
