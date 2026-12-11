@@ -1,7 +1,7 @@
 """Integration tests for the nginx service."""
 
 import pytest
-from hamcrest import assert_that, contains_string, has_entries, has_properties
+from hamcrest import assert_that, contains_string, has_entries, has_key, has_properties, is_not
 from httpx import AsyncClient
 
 
@@ -34,3 +34,28 @@ async def test_nginx_proxies_frontend(nginx_client):
         status_code=200,
         headers=has_entries({"content-type": contains_string("text/html")}),
     ))
+
+
+@pytest.mark.asyncio
+async def test_nginx_sets_hsts_with_preload(nginx_client):
+    response = await nginx_client.get("/")
+
+    assert_that(response.headers, has_entries({
+        "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    }))
+
+
+@pytest.mark.asyncio
+async def test_nginx_sets_content_security_policy(nginx_client):
+    response = await nginx_client.get("/")
+
+    assert_that(response.headers, has_entries({
+        "content-security-policy": contains_string("default-src 'self'"),
+    }))
+
+
+@pytest.mark.asyncio
+async def test_nginx_omits_deprecated_xss_protection(nginx_client):
+    response = await nginx_client.get("/")
+
+    assert_that(response.headers, is_not(has_key("x-xss-protection")))
