@@ -21,6 +21,7 @@ def env_vars():
     Static because they are persisted in volumes, e.g. mysql-vol-1.
     """
     return {
+        "BORG_PASSPHRASE": "test",
         "CA_TOKEN": "test",
         "FACTORY_TOKEN": "factory",
         "CERT_SELF_SIGNED": "1",
@@ -74,6 +75,14 @@ async def api_client(api_service):
     url = f"http://{api_service.ip}"
     async with AsyncClient(base_url=url, timeout=5.0) as client:
         yield client
+
+
+@pytest.fixture(scope="session")
+def borgmatic_service(compose_server, api_service):
+    """Borgmatic service fixture, backing up to the borgmatic-repository volume."""
+    server = compose_server("crond: crond")
+    with server.run("borgmatic") as service:
+        yield service
 
 
 @pytest.fixture(scope="session")

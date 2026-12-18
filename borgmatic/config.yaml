@@ -1,0 +1,36 @@
+source_directories:
+  - /backup/alert-data
+  - /backup/ca-issued
+  - /backup/ca-tls
+  - /backup/influxdb
+
+# Dumped by sqlite_databases instead, consistent even mid-write.
+exclude_patterns:
+  - /backup/alert-data/alerts.db*
+
+repositories:
+  - path: /repository
+    label: volume
+
+sqlite_databases:
+  - name: alerts
+    path: /backup/alert-data/alerts.db
+
+commands:
+  - before: action
+    when:
+      - create
+    run:
+      - rm -rf /backup/influxdb
+      - influx backup /backup/influxdb --host http://tarameteo-influxdb:8086 --token "$INFLUX_TOKEN"
+
+archive_name_format: "{now:%Y-%m-%dT%H:%M:%S.%f}"
+keep_daily: 7
+keep_weekly: 4
+keep_monthly: 6
+
+checks:
+  - name: repository
+    frequency: 1 month
+  - name: archives
+    frequency: 1 month

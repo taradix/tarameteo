@@ -31,6 +31,41 @@ Deploy:
 
     make deploy
 
+Backups
+-------
+
+`Borgmatic <https://torsion.org/borgmatic/>`_ backs up the weather readings
+(``influx backup``), the alerts database, uploaded firmware, and the CA's key
+and issued certificates. Without the CA key, every sensor needs a new
+certificate.
+
+It backs up before every upgrade, before the API migrates the database, and
+every night at 01:00 UTC, to the ``borgmatic-repository`` volume and, in
+production, to two other hosts. It keeps archives for 7 days, 4 weeks and 6
+months. They're encrypted with ``BORG_PASSPHRASE``, so keep a copy of it, and
+of ``.env``, somewhere safe.
+
+To restore the alerts database and firmware, run this, then restart the api:
+
+.. code-block:: text
+
+    docker compose exec borgmatic borgmatic restore --archive latest
+    docker compose exec borgmatic sh -c 'cd / && borgmatic extract --archive latest --path backup/alert-data'
+
+To restore the weather readings, which replaces all of InfluxDB's data:
+
+.. code-block:: text
+
+    docker compose exec borgmatic sh -c 'cd / && borgmatic extract --archive latest --path backup/influxdb'
+    docker compose exec borgmatic sh -c 'influx restore --host http://tarameteo-influxdb:8086 --token "$INFLUX_TOKEN" --full /backup/influxdb'
+
+The CA's volumes are mounted read-only, so extract them elsewhere and copy
+them back by hand:
+
+.. code-block:: text
+
+    docker compose exec borgmatic borgmatic extract --archive latest --path backup/ca-tls --path backup/ca-issued --destination /tmp/restore
+
 Provision a new sensor
 ----------------------
 
