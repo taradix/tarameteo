@@ -42,7 +42,10 @@ test = [
 ]
 
 check = [
+  "deptry>=0.25.1,<1.0.0",
+  "import-linter>=2.18,<3.0.0",
   "ruff>=0.15.0,<1.0.0",
+  "tarameteo[test]",
 ]
 
 [project.entry-points."pytest11"]
@@ -63,6 +66,19 @@ Repository = "https://github.com/taradix/tarameteo"
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
+
+[tool.deptry]
+exclude = ['\.venv']
+ignore = ["DEP002"]
+
+[tool.importlinter]
+root_package = "tarameteo"
+
+[[tool.importlinter.contracts]]
+name = "Production code doesn't import tarameteo.testing"
+type = "forbidden"
+source_modules = ["tarameteo"]
+forbidden_modules = ["tarameteo.testing"]
 
 [tool.ruff]
 target-version = "py313"
