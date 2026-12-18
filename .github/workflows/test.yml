@@ -196,6 +196,7 @@ jobs:
           filters: |
             server:
               - backend/**
+              - borgmatic/**
               - frontend/**
               - ca/**
               - mosquitto/**

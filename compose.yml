@@ -16,6 +16,8 @@ services:
     image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-dev}
     build: backend
     depends_on:
+      borgmatic-init:
+        condition: service_completed_successfully
       ca:
         condition: service_healthy
       influxdb:
@@ -67,6 +69,45 @@ services:
         - action: sync+restart
           path: ./backend/alembic
           target: /app/alembic
+
+  borgmatic:
+    environment:
+      CRON: 0 1 * * *
+      CRON_COMMAND: borgmatic-start repo-create --encryption repokey-blake2 --make-parent-dirs 2>&1; borgmatic-start --stats -v 0 2>&1
+    entrypoint: [ /init ]
+    restart: always
+    extends: borgmatic-init
+
+  borgmatic-init:
+    image: ghcr.io/taradix/tarameteo-borgmatic:${IMAGE_TAG:-dev}
+    build: borgmatic
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    volumes:
+      - ./borgmatic:/etc/borgmatic:ro
+      # Read-write, for borgmatic restore of alerts.db.
+      - alert-data:/backup/alert-data
+      - ca-issued:/backup/ca-issued:ro
+      - ca-tls:/backup/ca-tls:ro
+      - borgmatic-repository:/repository
+      - borgmatic-borg-config:/root/.config/borg
+      - borgmatic-borg-cache:/root/.cache/borg
+      - borgmatic-state:/root/.local/state/borgmatic
+    environment:
+      BORG_PASSPHRASE: ${BORG_PASSPHRASE}
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        if [ -z "$$BORG_PASSPHRASE" ]; then
+          echo "BORG_PASSPHRASE is empty, so no repository is created" >&2
+          exit 1
+        fi
+        borgmatic --config /etc/borgmatic/config.yaml repo-create --encryption repokey-blake2
+        borgmatic --config /etc/borgmatic/config.yaml create
+    restart: "no"
 
   ca:
     image: ghcr.io/taradix/tarameteo-backend:${IMAGE_TAG:-dev}
@@ -277,6 +318,10 @@ networks:
 
 volumes:
   alert-data:
+  borgmatic-borg-cache:
+  borgmatic-borg-config:
+  borgmatic-repository:
+  borgmatic-state:
   ca-issued:
   ca-tls:
   ca-trust:
