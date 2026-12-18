@@ -25,6 +25,8 @@ check: $(VENV)
 	@$(RUN) ruff check .
 	@echo "==> Checking Python dependencies..."
 	@$(RUN) deptry .
+	@echo "==> Checking Python imports..."
+	@$(RUN) lint-imports
 	@$(MAKE) --no-print-directory openapi
 	@git diff --exit-code openapi.json
 
