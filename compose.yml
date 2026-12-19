@@ -72,7 +72,7 @@ services:
 
   borgmatic:
     environment:
-      CRON: 0 1 * * *
+      CRON: 0 ${BORGMATIC_HOUR:-1} * * *
       CRON_COMMAND: borgmatic-start repo-create --encryption repokey-blake2 --make-parent-dirs 2>&1; borgmatic-start --stats -v 0 2>&1
     entrypoint: [ /init ]
     restart: always
@@ -97,6 +97,7 @@ services:
     environment:
       BORG_PASSPHRASE: ${BORG_PASSPHRASE}
       INFLUX_TOKEN: ${INFLUX_TOKEN}
+      TZ: ${TZ:-UTC}
     entrypoint:
       - sh
       - -ec

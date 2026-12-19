@@ -40,10 +40,10 @@ and issued certificates. Without the CA key, every sensor needs a new
 certificate.
 
 It backs up before every upgrade, before the API migrates the database, and
-every night at 01:00 UTC, to the ``borgmatic-repository`` volume and, in
-production, to two other hosts. It keeps archives for 7 days, 4 weeks and 6
-months. They're encrypted with ``BORG_PASSPHRASE``, so keep a copy of it, and
-of ``.env``, somewhere safe.
+every night at ``BORGMATIC_HOUR`` (01:00 by default) in ``TZ``, to the
+``borgmatic-repository`` volume and, in production, to two other hosts. It
+keeps archives for 7 days, 4 weeks and 6 months. They're encrypted with
+``BORG_PASSPHRASE``, so keep a copy of it, and of ``.env``, somewhere safe.
 
 To restore the alerts database and firmware, run this, then restart the api:
 
