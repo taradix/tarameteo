@@ -129,7 +129,7 @@ def issue_cert(
         raise HTTPException(status_code=409, detail=str(e)) from e
 
 
-@app.get("/healthz", include_in_schema=False)
-def get_healthz() -> dict[str, str]:
+@app.get("/health", include_in_schema=False)
+def get_health() -> dict[str, str]:
     """Health check endpoint."""
     return {"status": "ok"}

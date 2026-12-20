@@ -9,7 +9,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": { target: API_TARGET, changeOrigin: true },
-      "/healthz": { target: API_TARGET, changeOrigin: true },
+      "/health": { target: API_TARGET, changeOrigin: true },
     },
   },
   test: {

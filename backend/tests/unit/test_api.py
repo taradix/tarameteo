@@ -65,9 +65,9 @@ def make_aggregate(temperature_min=1.0, temperature_avg=5.0, temperature_max=10.
     }
 
 
-def test_healthz_get(api_app):
-    """Getting the /healthz should return an "ok" status."""
-    result = api_app.get("/healthz")
+def test_health_get(api_app):
+    """Getting the /health should return an "ok" status."""
+    result = api_app.get("/health")
 
     assert_that(result.json(), has_entries(status="ok"))
 
@@ -84,7 +84,7 @@ async def test_metrics_get(api_app, memory_writer, memory_queue, unique):
 
 def test_metrics_get_http_requests(api_app):
     """Getting /metrics should expose the HTTP request metrics."""
-    api_app.get("/healthz")
+    api_app.get("/health")
 
     result = api_app.get("/metrics")
 
