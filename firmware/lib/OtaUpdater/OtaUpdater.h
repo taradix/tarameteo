@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 // The latest image the backend offers a board, as it publishes it retained on
-// firmware/<board> (backend/tarameteo/firmware.py), signed by the release workflow.
+// tarameteo/firmware/<board> (backend/tarameteo/firmware.py), signed by the release workflow.
 struct FirmwareManifest {
     static const size_t MAX_VERSION_BYTES = 64; // The backend's NAME_PATTERN
     static const size_t MAX_URL_BYTES = 255;

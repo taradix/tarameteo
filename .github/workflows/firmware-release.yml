@@ -2,7 +2,7 @@ name: firmware-release
 
 # Each board's image, called by test.yml after the tests pass on main when firmware/ changed:
 # attached to a GitHub release, then uploaded to the backend, which offers it to the boards
-# (firmware/<board> over MQTT).
+# (tarameteo/firmware/<board> over MQTT).
 on:
   workflow_call:
   workflow_dispatch:

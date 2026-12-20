@@ -28,9 +28,9 @@ bool MqttClient::begin() {
   // Initialize topics using sensor name from certificate CN
   const char *sensorName = _identity.getCN();
   if (sensorName && strlen(sensorName) > 0) {
-    snprintf(_topic, sizeof(_topic), "weather/%s/event", sensorName);
+    snprintf(_topic, sizeof(_topic), MQTT_TOPIC_PREFIX "weather/%s/event", sensorName);
     snprintf(_clientId, sizeof(_clientId), "tarameteo-%s", sensorName);
-    snprintf(_lwTopic, sizeof(_lwTopic), "status/%s", sensorName);
+    snprintf(_lwTopic, sizeof(_lwTopic), MQTT_TOPIC_PREFIX "status/%s", sensorName);
     Serial.printf("MqttClient: Initialized for sensor: %s\n", sensorName);
   } else {
     setError("Failed to get sensor name from certificate");

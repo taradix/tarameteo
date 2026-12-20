@@ -18,7 +18,7 @@ def test_mqtt_consumer_skips_invalid_json(logger_handler):
         host="localhost",
         cafile="ca.pem",
         client_id="test",
-        topic="weather/+/event",
+        topics=("weather/+/event",),
         on_message=messages.append,
     )
     msg = mqtt.MQTTMessage(topic=b"weather/test/event")
