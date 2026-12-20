@@ -1,5 +1,5 @@
 # The Prometheus image compose.yml pins, which Renovate bumps.
-IMAGE := $(shell docker compose -f ../compose.yml config --images 2>/dev/null | grep '^prom/prometheus:')
+IMAGE := $(or $(shell grep -om1 'prom/prometheus:[^ ]*' ../compose.yml),$(error No prom/prometheus image in compose.yml))
 PROMTOOL := docker run --rm --quiet -v $(CURDIR):/etc/prometheus:ro --entrypoint promtool $(IMAGE)
 
 .PHONY: setup check test coverage
