@@ -1,0 +1,36 @@
+# tarapulse re-fires these alerts, federated, as decided in its ADR 0002:
+# federation drops annotations, so their text goes in labels.
+groups:
+- name: tarameteo
+  rules:
+  - alert: MeteoMqttDisconnected
+    expr: tarameteo_mqtt_connected == 0
+    for: 5m
+    labels:
+      severity: page
+      summary: "Tarameteo MQTT consumer disconnected"
+      description: "The API has been disconnected from Mosquitto for 5m, so station readings aren't stored."
+
+  # shortcut: assumes stations send at the default hourly interval; raise the 3h if they're all set to send less often.
+  - alert: MeteoNoStationReadings
+    expr: time() - max(tarameteo_sensor_last_reading_timestamp_seconds{sensor!~"msc-.*|metar-.*|melccfp-.*"}) > 3 * 3600
+    for: 10m
+    labels:
+      severity: page
+      summary: "No reading from any Tarameteo station"
+      description: "No station reading has been stored for 3h."
+
+  - alert: MeteoSourceStale
+    expr: time() - tarameteo_source_last_success_timestamp_seconds > 3 * 3600
+    for: 10m
+    labels:
+      severity: warn
+      summary: "Tarameteo source {{ $labels.source }} failing"
+      description: "{{ $labels.source }} hasn't fetched successfully for 3h; it's fetched hourly."
+
+  - alert: MeteoAlertsFailing
+    expr: increase(tarameteo_alerts_sent_total{result="failed"}[1h]) > 0
+    labels:
+      severity: warn
+      summary: "Tarameteo {{ $labels.channel }} alerts failing"
+      description: "Some {{ $labels.channel }} alerts couldn't be sent in the last hour."
