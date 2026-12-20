@@ -150,7 +150,7 @@ class MQTTConsumer(MQTTBase):
     """
 
     clean_session: ClassVar[bool] = False
-    topic: str = field(kw_only=True)
+    topics: tuple[str, ...] = field(kw_only=True)
     on_message: MQTTMessageHandler = field(kw_only=True)
     qos: int = field(default=1, kw_only=True)
 
@@ -162,13 +162,13 @@ class MQTTConsumer(MQTTBase):
 
     def _post_connect(self):
         if self._client is not None:
-            self._client.subscribe(self.topic, qos=self.qos)
+            self._client.subscribe([(topic, self.qos) for topic in self.topics])
 
     def _on_subscribe(self, client, userdata, mid, reason_code_list, properties):
         if any(rc.is_failure for rc in reason_code_list):
-            logger.error("Subscribe to %s failed: %s", self.topic, reason_code_list)
+            logger.error("Subscribe to %s failed: %s", self.topics, reason_code_list)
             return
-        logger.info("Subscribed to %s (qos=%d)", self.topic, self.qos)
+        logger.info("Subscribed to %s (qos=%d)", self.topics, self.qos)
         self._connected.set()
 
     def _on_message(self, client, userdata, msg: mqtt.MQTTMessage):

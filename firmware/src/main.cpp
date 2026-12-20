@@ -111,7 +111,7 @@ static void checkForUpdate() {
     return;
   }
   static char payload[FirmwareManifest::MAX_MESSAGE_BYTES + 1];
-  size_t length = mqttClient.readRetained("firmware/" FIRMWARE_BOARD, payload, sizeof(payload), MANIFEST_TIMEOUT_MS);
+  size_t length = mqttClient.readRetained(MQTT_TOPIC_PREFIX "firmware/" FIRMWARE_BOARD, payload, sizeof(payload), MANIFEST_TIMEOUT_MS);
   if (length == 0) {
     return; // Nothing released for this board yet
   }

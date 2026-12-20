@@ -22,6 +22,10 @@ from tarameteo.ts import TS_ERRORS, TSWriter
 
 logger = logging.getLogger(__name__)
 
+# The app prefix lets other apps share the broker. Sensors flashed before it
+# publish on weather/<sensor>/event, and never stop if they don't update.
+TOPICS = ("tarameteo/weather/+/event", "weather/+/event")
+
 
 async def weather_handler(
     message: MQTTMessage,
@@ -31,7 +35,8 @@ async def weather_handler(
     alerts: AlertService | None = None,
 ):
     try:
-        domain, device_id, category = message.topic.split("/")
+        # Legacy sensors publish without the app prefix (TOPICS).
+        domain, device_id, category = message.topic.removeprefix("tarameteo/").split("/")
     except ValueError:
         logger.warning("Invalid topic format: %s", message.topic)
         return
@@ -64,7 +69,7 @@ async def run(
     ts_writer: TSWriter,
     queue: Queue,
     client_id: str = "weather-consumer",
-    topic: str = "weather/+/event",
+    topics: tuple[str, ...] = TOPICS,
     *,
     alerts: AlertService | None = None,
 ) -> None:
@@ -96,7 +101,7 @@ async def run(
 
     consumer = MQTTConsumer.from_env(
         client_id=client_id,
-        topic=topic,
+        topics=topics,
         on_message=_sync_handler,
     )
     MQTT_CONNECTED.set_function(lambda: consumer.wait_connected(0))

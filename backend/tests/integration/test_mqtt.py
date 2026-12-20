@@ -30,7 +30,7 @@ def make_mqtt_consumer(mosquitto_service, make_certs, unique):
             check_hostname=False,
             port=8884,
             client_id=unique("text"),
-            topic=topic,
+            topics=(topic,),
             on_message=on_message,
             username="admin",
             password="test",
@@ -62,8 +62,9 @@ def mqtt_publisher(mosquitto_service, make_certs):
 
 
 @pytest.mark.asyncio
-async def test_mqtt_receive_message(make_mqtt_consumer, mqtt_publisher):
-    """Publishing a message should be received by the consumer."""
+@pytest.mark.parametrize("topic", ["tarameteo/weather/tm-de71ce/event", "weather/tm-de71ce/event"])
+async def test_mqtt_receive_message(make_mqtt_consumer, mqtt_publisher, topic):
+    """A sensor's message, on the prefixed or the legacy topic, should be received by the consumer."""
     loop = asyncio.get_running_loop()
     received = asyncio.Event()
     messages = []
@@ -72,13 +73,13 @@ async def test_mqtt_receive_message(make_mqtt_consumer, mqtt_publisher):
         messages.append(message)
         loop.call_soon_threadsafe(received.set)
 
-    make_mqtt_consumer("weather/+/event", handler)
-    mqtt_publisher.publish(topic="weather/tm-de71ce/event", payload=json.dumps("data"))
+    make_mqtt_consumer(topic.replace("tm-de71ce", "+"), handler)
+    mqtt_publisher.publish(topic=topic, payload=json.dumps("data"))
 
     await asyncio.wait_for(received.wait(), timeout=10.0)
 
     assert_that(messages, contains_exactly(has_properties(
-        topic="weather/tm-de71ce/event",
+        topic=topic,
         data="data",
         qos=0,
         retain=False,
@@ -118,7 +119,7 @@ def make_device_consumer(mosquitto_service, make_certs, unique):
             check_hostname=False,
             port=8883,
             client_id=name,
-            topic=topic,
+            topics=(topic,),
             on_message=on_message,
             **make_certs(name),
         )
@@ -156,8 +157,11 @@ async def _first_message(make_device_consumer, topic: str, timeout: float) -> MQ
 
 
 @pytest.mark.asyncio
-async def test_publish_manifest_reaches_boards(mosquitto_service, make_certs, make_device_consumer, manifest, unique):
-    """The backend's manifest should be retained, so a board subscribing later gets it."""
+@pytest.mark.parametrize("prefix", ["tarameteo/", ""])
+async def test_publish_manifest_reaches_boards(
+    mosquitto_service, make_certs, make_device_consumer, manifest, unique, prefix,
+):
+    """The manifest should be retained for boards subscribing later, legacy ones on the unprefixed topic."""
     board = unique("text")
     publish_manifest(board, manifest, {
         "MQTT_BROKER_HOST": mosquitto_service.ip,
@@ -167,16 +171,18 @@ async def test_publish_manifest_reaches_boards(mosquitto_service, make_certs, ma
         "MQTT_CA_PATH": make_certs("tm-c0ffee")["cafile"],
     }, check_hostname=False)
 
-    message = await _first_message(make_device_consumer, f"firmware/{board}", timeout=10.0)
+    message = await _first_message(make_device_consumer, f"{prefix}firmware/{board}", timeout=10.0)
 
-    assert_that(message, has_properties(topic=f"firmware/{board}", data=manifest.model_dump(), retain=True))
+    assert_that(message, has_properties(topic=f"{prefix}firmware/{board}", data=manifest.model_dump(), retain=True))
 
 
 @pytest.mark.asyncio
-async def test_boards_cannot_publish_manifests(mqtt_publisher, make_device_consumer, manifest, unique):
+@pytest.mark.parametrize("prefix", ["tarameteo/", ""])
+async def test_boards_cannot_publish_manifests(mqtt_publisher, make_device_consumer, manifest, unique, prefix):
     """A board publishing a manifest should be refused, so one station can't make others install an image."""
     board = unique("text")
-    mqtt_publisher.publish(f"firmware/{board}", manifest.model_dump_json(), qos=1, retain=True).wait_for_publish(timeout=5)
+    topic = f"{prefix}firmware/{board}"
+    mqtt_publisher.publish(topic, manifest.model_dump_json(), qos=1, retain=True).wait_for_publish(timeout=5)
 
     # The broker drops a refused publish silently, so the test is that nothing is retained.
-    assert_that(await _first_message(make_device_consumer, f"firmware/{board}", timeout=2.0), none())
+    assert_that(await _first_message(make_device_consumer, topic, timeout=2.0), none())

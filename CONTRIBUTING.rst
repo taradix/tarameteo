@@ -115,8 +115,12 @@ New enum values, such as a new sensor ``kind``, count as additive, so
 clients must ignore values they don't recognise.
 
 The same rule holds for the JSON that sensors publish on
-``weather/<sensor>/event``, even more strictly: flashed sensors are never
+``tarameteo/weather/<sensor>/event``, even more strictly: flashed sensors are never
 updated, so the backend must keep accepting every payload they send.
+That holds for topics too: sensors flashed before the ``tarameteo/``
+prefix publish on ``weather/<sensor>/event`` and read
+``firmware/<board>``, so the broker, the consumer and the manifest
+publisher keep those as well.
 New fields must be optional. ``tests/unit/test_readings.py`` holds
 copies of the firmware payloads; update them when the firmware changes.
 
