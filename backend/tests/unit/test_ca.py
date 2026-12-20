@@ -142,8 +142,8 @@ def test_certs_post_already_issued(ca_with_authority, unique):
     assert_that(response, has_properties(status_code=409))
 
 
-def test_healthz_get(ca_app):
-    """Getting the /healthz should return an "ok" status."""
-    result = ca_app.get("/healthz")
+def test_health_get(ca_app):
+    """Getting the /health should return an "ok" status."""
+    result = ca_app.get("/health")
 
     assert_that(result.json(), has_entries(status="ok"))

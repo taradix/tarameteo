@@ -562,7 +562,7 @@ def get_metrics() -> Response:
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
-@app.get("/healthz", include_in_schema=False)
-def get_healthz() -> dict[str, str]:
+@app.get("/health", include_in_schema=False)
+def get_health() -> dict[str, str]:
     """Health check endpoint."""
     return {"status": "ok"}

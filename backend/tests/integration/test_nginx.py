@@ -32,6 +32,16 @@ async def test_nginx_proxies_api(nginx_client):
 
 
 @pytest.mark.asyncio
+async def test_nginx_proxies_health(nginx_client):
+    response = await nginx_client.get("/health")
+
+    assert_that(response, has_properties(
+        status_code=200,
+        headers=has_entries({"content-type": "application/json"}),
+    ))
+
+
+@pytest.mark.asyncio
 async def test_nginx_proxies_frontend(nginx_client):
     response = await nginx_client.get("/")
 
