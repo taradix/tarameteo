@@ -1,51 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "github>taradix/.github"
   ],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "Update TARAMATIC_VERSION in the Makefile",
-      "managerFilePatterns": [
-        "/(^|/)Makefile$/"
-      ],
-      "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\S+_VERSION := (?<currentValue>\\S+)"
-      ]
-    }
-  ],
-  "git-submodules": {
-    "enabled": true
-  },
-  "lockFileMaintenance": {
-    "enabled": true
-  },
-  "automerge": true,
-  "automergeType": "pr",
-  "automergeStrategy": "squash",
-  "platformAutomerge": false,
-  "recreateWhen": "always",
   "packageRules": [
     {
-      "matchPackageNames": ["typescript", "typescript-eslint"],
-      "groupName": "typescript"
-    },
-    {
       "description": "TS majors wait for typescript-eslint peer support; tick the box on the Dependency Dashboard to try.",
-      "matchPackageNames": ["typescript"],
-      "matchUpdateTypes": ["major"],
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
       "dependencyDashboardApproval": true
-    },
-    {
-      "description": "The image's Python and the .python-version that uv and CI use move together.",
-      "matchDepNames": ["python"],
-      "groupName": "python"
-    },
-    {
-      "description": "The image's Node and the .nvmrc that development and CI use move together.",
-      "matchDepNames": ["node"],
-      "groupName": "node"
     }
   ]
 }
