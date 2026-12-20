@@ -1,0 +1,66 @@
+rule_files:
+  - ../rules/tarameteo.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: The MQTT consumer disconnected for 5m
+    interval: 1m
+    input_series:
+      - series: 'tarameteo_mqtt_connected'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MeteoMqttDisconnected
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              summary: Tarameteo MQTT consumer disconnected
+              description: The API has been disconnected from Mosquitto for 5m, so station readings aren't stored.
+
+  - name: No station reading for 3h, ignoring the external sources
+    interval: 1m
+    input_series:
+      - series: 'tarameteo_sensor_last_reading_timestamp_seconds{sensor="station-1"}'
+        values: '0x250'
+      - series: 'tarameteo_sensor_last_reading_timestamp_seconds{sensor="msc-1"}'
+        values: '14400x250'
+    alert_rule_test:
+      - eval_time: 4h
+        alertname: MeteoNoStationReadings
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              summary: No reading from any Tarameteo station
+              description: No station reading has been stored for 3h.
+
+  - name: A source not fetched for 3h
+    interval: 1m
+    input_series:
+      - series: 'tarameteo_source_last_success_timestamp_seconds{source="metar"}'
+        values: '0x250'
+    alert_rule_test:
+      - eval_time: 4h
+        alertname: MeteoSourceStale
+        exp_alerts:
+          - exp_labels:
+              source: metar
+              severity: warn
+              summary: Tarameteo source metar failing
+              description: metar hasn't fetched successfully for 3h; it's fetched hourly.
+
+  - name: An alert that couldn't be sent in the last hour
+    interval: 1m
+    input_series:
+      - series: 'tarameteo_alerts_sent_total{channel="email", result="failed"}'
+        values: '0 1x30'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: MeteoAlertsFailing
+        exp_alerts:
+          - exp_labels:
+              channel: email
+              result: failed
+              severity: warn
+              summary: Tarameteo email alerts failing
+              description: Some email alerts couldn't be sent in the last hour.

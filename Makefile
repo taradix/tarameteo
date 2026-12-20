@@ -1,4 +1,4 @@
-SUBDIRS := android backend firmware frontend
+SUBDIRS := android backend firmware frontend prometheus
 TARGETS := setup check test coverage
 
 .PHONY: $(TARGETS) $(SUBDIRS)
