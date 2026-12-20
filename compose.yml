@@ -70,6 +70,20 @@ services:
           path: ./backend/alembic
           target: /app/alembic
 
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.30.0
+    depends_on:
+      ca-publish:
+        condition: service_completed_successfully
+    volumes:
+      - ./blackbox_exporter/config.yml:/etc/blackbox_exporter/config.yml:ro
+      - ca-trust:/ca:ro
+    networks:
+      default:
+        aliases:
+          - tarameteo-blackbox-exporter
+    restart: always
+
   borgmatic:
     environment:
       CRON: 0 ${BORGMATIC_HOUR:-1} * * *
@@ -159,20 +173,6 @@ services:
     command: /publish.sh
     restart: no
 
-  blackbox-exporter:
-    image: prom/blackbox-exporter:v0.30.0
-    depends_on:
-      ca-publish:
-        condition: service_completed_successfully
-    volumes:
-      - ./blackbox_exporter/config.yml:/etc/blackbox_exporter/config.yml:ro
-      - ca-trust:/ca:ro
-    networks:
-      default:
-        aliases:
-          - tarameteo-blackbox-exporter
-    restart: always
-
   frontend:
     image: ghcr.io/taradix/tarameteo-frontend:${IMAGE_TAG:-dev}
     build: frontend
@@ -231,8 +231,6 @@ services:
       - '${MQTTS_PORT:-8883}:8883'
     networks:
       default:
-        # In mosquitto's certificate, for clients that connect by IP, like the tests.
-        ipv4_address: ${IPV4_NETWORK:-172.22.1}.241
         aliases:
           - tarameteo-mosquitto
     restart: always
@@ -253,7 +251,7 @@ services:
       - sh
       - -ec
       - |
-        tarameteo-pki issue mosquitto --san-dns tarameteo-mosquitto --san-dns "${SERVER_HOSTNAME}" --san-ip ${IPV4_NETWORK:-172.22.1}.241
+        tarameteo-pki issue mosquitto --san-dns tarameteo-mosquitto --san-dns "${SERVER_HOSTNAME}"
         chown -R 1883:1883 /tls
     restart: no
 
@@ -312,10 +310,6 @@ services:
 networks:
   default:
     driver: bridge
-    ipam:
-      driver: default
-      config:
-        - subnet: ${IPV4_NETWORK:-172.22.1}.0/24
 
 volumes:
   alert-data:

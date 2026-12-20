@@ -79,7 +79,9 @@ class FirmwareStore:
         return manifest
 
 
-def publish_manifest(board: str, manifest: FirmwareManifest, env: Mapping[str, str] = os.environ) -> None:
+def publish_manifest(
+    board: str, manifest: FirmwareManifest, env: Mapping[str, str] = os.environ, *, check_hostname: bool = True,
+) -> None:
     """Publish the manifest retained on firmware/<board>, which the boards read each time they wake."""
     paho.mqtt.publish.single(
         f"firmware/{board}",
@@ -89,5 +91,5 @@ def publish_manifest(board: str, manifest: FirmwareManifest, env: Mapping[str, s
         hostname=env.get("MQTT_BROKER_HOST", "mqtt"),
         port=int(env.get("MQTT_BROKER_PORT", "8883")),
         auth={"username": env["MQTT_USERNAME"], "password": env.get("MQTT_PASSWORD")},
-        tls={"ca_certs": env["MQTT_CA_PATH"]},
+        tls={"ca_certs": env["MQTT_CA_PATH"], "insecure": not check_hostname},
     )

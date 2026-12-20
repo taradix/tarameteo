@@ -48,6 +48,7 @@ class MQTTBase:
     client_id: str = field(kw_only=True)
     port: int = field(default=8883, kw_only=True)
     keepalive: int = field(default=60, kw_only=True)
+    check_hostname: bool = field(default=True, kw_only=True)
     _client: mqtt.Client | None = field(init=False, default=None)
     _connected: threading.Event = field(init=False, factory=threading.Event)
     _running: bool = field(init=False, default=False)
@@ -83,6 +84,7 @@ class MQTTBase:
             cert_reqs=ssl.CERT_REQUIRED,
             tls_version=ssl.PROTOCOL_TLS_CLIENT,
         )
+        client.tls_insecure_set(not self.check_hostname)
         if self.username is not None:
             client.username_pw_set(self.username, self.password)
         client.on_connect = self._on_connect

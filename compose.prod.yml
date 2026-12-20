@@ -1,4 +1,4 @@
-# Production overrides of compose.yml: the project, nginx's fixed address, and
+# Production overrides of compose.yml: the project, its subnet, nginx's fixed address, and
 # borgmatic's tararchive repositories. The server's .env enables them for every docker compose command, make deploy
 # included:
 #
@@ -23,3 +23,10 @@ services:
     networks:
       default:
         ipv4_address: ${IPV4_NETWORK:-172.22.1}.240
+
+networks:
+  default:
+    ipam:
+      driver: default
+      config:
+        - subnet: ${IPV4_NETWORK:-172.22.1}.0/24
