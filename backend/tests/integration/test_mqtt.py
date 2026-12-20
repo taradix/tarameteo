@@ -27,6 +27,7 @@ def make_mqtt_consumer(mosquitto_service, make_certs, unique):
     def _make(topic: str, on_message):
         consumer = MQTTConsumer(
             host=mosquitto_service.ip,
+            check_hostname=False,
             port=8884,
             client_id=unique("text"),
             topic=topic,
@@ -53,6 +54,7 @@ def mqtt_publisher(mosquitto_service, make_certs):
         host=mosquitto_service.ip,
         port=8883,
         client_id="tm-de71ce",
+        check_hostname=False,
         **make_certs("tm-de71ce"),
     ) as base:
         assert base.wait_connected(), "publisher did not connect"
@@ -113,6 +115,7 @@ def make_device_consumer(mosquitto_service, make_certs, unique):
         name = unique("sensor_id")
         consumer = MQTTConsumer(
             host=mosquitto_service.ip,
+            check_hostname=False,
             port=8883,
             client_id=name,
             topic=topic,
@@ -162,7 +165,7 @@ async def test_publish_manifest_reaches_boards(mosquitto_service, make_certs, ma
         "MQTT_USERNAME": "admin",
         "MQTT_PASSWORD": "test",
         "MQTT_CA_PATH": make_certs("tm-c0ffee")["cafile"],
-    })
+    }, check_hostname=False)
 
     message = await _first_message(make_device_consumer, f"firmware/{board}", timeout=10.0)
 
