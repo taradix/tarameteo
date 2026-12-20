@@ -267,8 +267,9 @@ services:
     volumes:
       - certbot-certs:/etc/letsencrypt:ro
       - ./nginx/conf.d/:/etc/nginx/conf.d/:ro
-      - ./nginx/docker-entrypoint.d/40-trusted-proxies.sh:/docker-entrypoint.d/40-trusted-proxies.sh:ro
-      - ./taracert/reload-on-cert-change.sh:/docker-entrypoint.d/50-reload-on-cert-change.sh:ro
+      - ./taracert/nginx/trusted-proxies.sh:/docker-entrypoint.d/40-trusted-proxies.sh:ro
+      - ./taracert/nginx/reload-on-cert-change.sh:/docker-entrypoint.d/50-reload-on-cert-change.sh:ro
+      - ./taracert/nginx/security_headers.inc:/etc/nginx/taracert/security_headers.inc:ro
     environment:
       NGINX_TRUSTED_PROXIES: ${NGINX_TRUSTED_PROXIES:-}
       CERT_RELOAD_INTERVAL: ${CERT_RELOAD_INTERVAL:-300}
