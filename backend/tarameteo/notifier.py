@@ -36,7 +36,7 @@ class SmtpNotifier:
     from_address: str
 
     @classmethod
-    def from_env(cls, env=os.environ) -> "SmtpNotifier":
+    def from_env(cls, env=os.environ) -> SmtpNotifier:
         return cls(
             host=env["SMTP_HOST"],
             port=int(env.get("SMTP_PORT", "587")),
@@ -94,7 +94,7 @@ class FcmNotifier:
     _access: tuple[str, float] = field(default=("", 0.0), repr=False)
 
     @classmethod
-    def from_env(cls, env=os.environ) -> "FcmNotifier":
+    def from_env(cls, env=os.environ) -> FcmNotifier:
         """FCM_CREDENTIALS is the service-account JSON, base64 encoded so it fits on one line."""
         account = json.loads(b64decode(env["FCM_CREDENTIALS"]))
         return cls(

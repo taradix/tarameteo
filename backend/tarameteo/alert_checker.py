@@ -73,7 +73,7 @@ class AlertService:
     push: Notifier | None = None
 
     @classmethod
-    def from_env(cls, notifier: Notifier | None, push: Notifier | None, env=os.environ) -> "AlertService":
+    def from_env(cls, notifier: Notifier | None, push: Notifier | None, env=os.environ) -> AlertService:
         return cls(notifier, env["ALERT_SECRET"], env["ALERT_BASE_URL"].rstrip("/"), push)
 
     def _url(self, action: AlertAction, payload: dict, expires_in: timedelta | None = None) -> str:

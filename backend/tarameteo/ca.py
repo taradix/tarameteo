@@ -62,7 +62,7 @@ class CertificateAuthority:
     _lock: threading.Lock = field(factory=threading.Lock, init=False)
 
     @classmethod
-    def from_env(cls) -> "CertificateAuthority":
+    def from_env(cls) -> CertificateAuthority:
         return cls(
             Path(os.getenv("CA_KEY", "/tls/ca.key")),
             Path(os.getenv("CA_CERT", "/tls/ca.pem")),
