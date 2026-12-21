@@ -47,8 +47,8 @@ def test_from_point_reverses_to_point(reading):
 
 
 # Copies of what MqttClient::buildPayload in the firmware publishes. Flashed
-# sensors can't be updated, so this payload must keep parsing: see the
-# additive-only rule in CONTRIBUTING.rst.
+# sensors can't be updated, so this payload must keep parsing: see
+# taradix/.github's ADR 0004.
 @pytest.mark.parametrize("payload, expected", [
     (
         '{"timestamp":1767225600,"temperature":20.5,"humidity":50,"pressure":1013.25,'

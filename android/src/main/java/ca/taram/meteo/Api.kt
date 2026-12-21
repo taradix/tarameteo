@@ -81,7 +81,7 @@ data class Cluster(val latitude: Double, val longitude: Double, val count: Int, 
 @Serializable
 data class ClusterList(val clusters: List<Cluster>)
 
-// Clients ignore sensor kinds they don't know (see CONTRIBUTING.rst).
+// Clients ignore sensor kinds they don't know (see taradix/.github's ADR 0004).
 val KINDS = setOf("timeseries", "aggregate")
 
 class ApiError(val status: Int, message: String) : IOException(message)
