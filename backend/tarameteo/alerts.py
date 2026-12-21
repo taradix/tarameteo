@@ -44,7 +44,7 @@ class Alert(BaseModel):
     last_triggered_at: datetime | None = None
 
     @model_validator(mode="after")
-    def _one_recipient(self) -> "Alert":
+    def _one_recipient(self) -> Alert:
         if bool(self.email) == bool(self.push_token):
             raise ValueError("An alert needs either an email or a push token, not both")
         return self
@@ -60,7 +60,7 @@ class AlertRule(BaseModel):
     language: Language = "en"
 
     @model_validator(mode="after")
-    def _check_offline(self) -> "AlertRule":
+    def _check_offline(self) -> AlertRule:
         if self.field == "offline" and (self.condition != Condition.above or not 1 <= self.threshold <= OFFLINE_MAX_HOURS):
             raise ValueError(f'An offline alert needs condition "above" and 1 to {OFFLINE_MAX_HOURS} hours')
         return self

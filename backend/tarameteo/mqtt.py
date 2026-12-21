@@ -25,7 +25,7 @@ class MQTTMessage:
     retain: bool
 
     @classmethod
-    def from_msg(cls, msg) -> "MQTTMessage":
+    def from_msg(cls, msg) -> MQTTMessage:
         return cls(
             topic=msg.topic,
             data=json.loads(msg.payload),

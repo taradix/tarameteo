@@ -150,7 +150,7 @@ class InfluxReader(TSReader):
     retry_backoff_seconds: float = 0.5
 
     @classmethod
-    def from_env(cls, env=os.environ) -> "InfluxReader":
+    def from_env(cls, env=os.environ) -> InfluxReader:
         return cls.from_url(
             url=env["INFLUX_URL"],
             token=env["INFLUX_TOKEN"],
@@ -159,7 +159,7 @@ class InfluxReader(TSReader):
         )
 
     @classmethod
-    def from_url(cls, url: str, token: str, org: str, bucket: str) -> "InfluxReader":
+    def from_url(cls, url: str, token: str, org: str, bucket: str) -> InfluxReader:
         return cls(
             query_api=_influx_client(url, token, org).query_api(),
             org=org,
@@ -347,7 +347,7 @@ class InfluxWriter(TSWriter):
     retry_backoff_seconds: float = 0.5
 
     @classmethod
-    def from_env(cls, env=os.environ) -> "InfluxWriter":
+    def from_env(cls, env=os.environ) -> InfluxWriter:
         return cls.from_url(
             url=env["INFLUX_URL"],
             token=env["INFLUX_TOKEN"],
@@ -356,7 +356,7 @@ class InfluxWriter(TSWriter):
         )
 
     @classmethod
-    def from_url(cls, url: str, token: str, org: str, bucket: str) -> "InfluxWriter":
+    def from_url(cls, url: str, token: str, org: str, bucket: str) -> InfluxWriter:
         return cls(
             write_api=_influx_client(url, token, org).write_api(write_options=SYNCHRONOUS),
             org=org,
