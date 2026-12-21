@@ -1,5 +1,5 @@
-# tarapulse re-fires these alerts, federated, as decided in its ADR 0002:
-# federation drops annotations, so their text goes in labels.
+# tarapulse re-fires these alerts, federated, as decided in taradix/.github's
+# ADR 0003: federation drops annotations, so their text goes in labels.
 groups:
 - name: tarameteo
   rules:

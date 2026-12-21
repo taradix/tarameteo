@@ -180,3 +180,9 @@ place.
 +----------------------+---------------------------+------------------------------+
 | SDI                  | SDA (I²C Data)            | Data line                    |
 +----------------------+---------------------------+------------------------------+
+
+
+Contributing
+------------
+
+See `how to contribute <https://github.com/taradix/.github/blob/main/docs/CONTRIBUTING.md>`_.
