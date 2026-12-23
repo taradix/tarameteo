@@ -27,7 +27,7 @@ check: $(NODE_MODULES)
 	@npm run lint
 
 # renovate: datasource=github-releases depName=taradix/taramatic
-TARAMATIC_VERSION := v0.0.23
+TARAMATIC_VERSION := v0.0.28
 TARAMATIC := .bin/taramatic-$(TARAMATIC_VERSION)
 
 $(TARAMATIC):
