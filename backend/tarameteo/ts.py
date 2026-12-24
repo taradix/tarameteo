@@ -7,6 +7,7 @@ from datetime import (
     datetime,
     timedelta,
 )
+from functools import partial
 from time import sleep
 from typing import (
     Any,
@@ -21,7 +22,7 @@ from attrs import (
 from influxdb_client import InfluxDBClient, Point
 from influxdb_client.client.flux_table import FluxRecord
 from influxdb_client.client.query_api import QueryApi
-from influxdb_client.client.write_api import SYNCHRONOUS
+from influxdb_client.client.write_api import SYNCHRONOUS, WriteApi
 from influxdb_client.rest import ApiException
 from more_itertools import chunked
 from urllib3.exceptions import HTTPError
@@ -306,7 +307,7 @@ class InfluxReader(TSReader):
                     tags[k] = v
             return tags
 
-        groups = {}
+        groups: dict[tuple, dict[str, Any]] = {}
 
         for r in records:
             vals = r.values
@@ -339,7 +340,7 @@ class InfluxReader(TSReader):
 class InfluxWriter(TSWriter):
     """Writer for InfluxDB operations."""
 
-    write_api: object  # WriteApi from influxdb_client
+    write_api: WriteApi
     org: str
     bucket: str
     batch_size: int = 5_000
@@ -366,7 +367,7 @@ class InfluxWriter(TSWriter):
     def write_points(self, points: Sequence[TSPoint]) -> None:
         for chunk in chunked(map(self._to_influx_point, points), self.batch_size):
             _with_retries(
-                lambda chunk=chunk: self.write_api.write(bucket=self.bucket, org=self.org, record=chunk),
+                partial(self.write_api.write, bucket=self.bucket, org=self.org, record=chunk),
                 self.max_retries,
                 self.retry_backoff_seconds,
             )
@@ -380,9 +381,9 @@ class InfluxWriter(TSWriter):
 
         if not p.fields:
             raise ValueError("Influx requires at least one field")
-        for k, v in p.fields.items():
-            if v is not None:
-                ip.field(str(k), v)
+        for k, value in p.fields.items():
+            if value is not None:
+                ip.field(str(k), value)
 
         return ip.time(p.timestamp)
 
