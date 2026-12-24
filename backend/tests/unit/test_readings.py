@@ -43,7 +43,7 @@ TS = datetime(2026, 1, 1, tzinfo=UTC)
 ])
 def test_from_point_reverses_to_point(reading):
     """A stored reading should read back as the same reading."""
-    assert_that(from_point(to_point(reading)), equal_to(reading))
+    assert_that(from_point(to_point(reading), type(reading)), equal_to(reading))
 
 
 # Copies of what MqttClient::buildPayload in the firmware publishes. Flashed
