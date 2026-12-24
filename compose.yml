@@ -87,7 +87,6 @@ services:
   borgmatic:
     environment:
       CRON: 0 ${BORGMATIC_HOUR:-1} * * *
-      CRON_COMMAND: borgmatic-start repo-create --encryption repokey-blake2 --make-parent-dirs 2>&1; borgmatic-start --stats -v 0 2>&1
     entrypoint: [ /init ]
     restart: always
     extends: borgmatic-init
@@ -99,7 +98,7 @@ services:
       influxdb:
         condition: service_healthy
     volumes:
-      - ./borgmatic:/etc/borgmatic:ro
+      - ./borgmatic/config.yaml:/etc/borgmatic/config.yaml:ro
       # Read-write, for borgmatic restore of alerts.db.
       - alert-data:/backup/alert-data
       - ca-issued:/backup/ca-issued:ro
@@ -112,16 +111,7 @@ services:
       BORG_PASSPHRASE: ${BORG_PASSPHRASE}
       INFLUX_TOKEN: ${INFLUX_TOKEN}
       TZ: ${TZ:-UTC}
-    entrypoint:
-      - sh
-      - -ec
-      - |
-        if [ -z "$$BORG_PASSPHRASE" ]; then
-          echo "BORG_PASSPHRASE is empty, so no repository is created" >&2
-          exit 1
-        fi
-        borgmatic --config /etc/borgmatic/config.yaml repo-create --encryption repokey-blake2
-        borgmatic --config /etc/borgmatic/config.yaml create
+    entrypoint: [ borgmatic-init ]
     restart: "no"
 
   ca:
