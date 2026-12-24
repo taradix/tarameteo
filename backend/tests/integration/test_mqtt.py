@@ -145,8 +145,12 @@ async def _first_message(make_device_consumer, topic: str, timeout: float) -> MQ
     loop = asyncio.get_running_loop()
     received: asyncio.Future[MQTTMessage] = loop.create_future()
 
+    def set_first(message: MQTTMessage) -> None:
+        if not received.done():
+            received.set_result(message)
+
     def handler(message: MQTTMessage):
-        loop.call_soon_threadsafe(lambda: received.done() or received.set_result(message))
+        loop.call_soon_threadsafe(set_first, message)
 
     make_device_consumer(topic, handler)
     try:

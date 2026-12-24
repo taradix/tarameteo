@@ -97,10 +97,13 @@ class FcmNotifier:
     def from_env(cls, env=os.environ) -> FcmNotifier:
         """FCM_CREDENTIALS is the service-account JSON, base64 encoded so it fits on one line."""
         account = json.loads(b64decode(env["FCM_CREDENTIALS"]))
+        key = load_key(account["private_key"])
+        if not isinstance(key, rsa.RSAPrivateKey):
+            raise TypeError("FCM_CREDENTIALS needs an RSA private key")
         return cls(
             account["project_id"],
             account["client_email"],
-            load_key(account["private_key"]),
+            key,
             httpx.AsyncClient(timeout=10.0),
         )
 

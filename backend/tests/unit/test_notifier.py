@@ -7,7 +7,7 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from hamcrest import assert_that, contains_exactly, contains_string, equal_to, has_entries
 
 from tarameteo.crypto import KeyAlgorithm, KeySpec, generate_key_pem, load_key
@@ -25,7 +25,9 @@ def _notifier(requests: list, fcm_status: int = 200) -> FcmNotifier:
         return httpx.Response(fcm_status, json={})
 
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    return FcmNotifier("proj", "svc@proj.iam.gserviceaccount.com", load_key(KEY_PEM), client)
+    key = load_key(KEY_PEM)
+    assert isinstance(key, rsa.RSAPrivateKey)
+    return FcmNotifier("proj", "svc@proj.iam.gserviceaccount.com", key, client)
 
 
 def _unpad(encoded: str) -> bytes:
