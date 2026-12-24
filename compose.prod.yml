@@ -1,8 +1,5 @@
-# Production overrides of compose.yml: the project, its subnet, nginx's fixed address, and
-# borgmatic's tararchive repositories. The server's .env enables them for every docker compose command, make deploy
-# included:
-#
-#   COMPOSE_FILE=compose.yml:compose.prod.yml
+# Production overrides of compose.yml: the project, its subnet, nginx's fixed
+# address, and borgmatic's tararchive repositories.
 name: tarameteo
 
 services:
