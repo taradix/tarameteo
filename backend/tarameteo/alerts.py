@@ -2,11 +2,11 @@
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, cast
 
 from attrs import define
 from pydantic import BaseModel, EmailStr, Field, model_validator
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import CursorResult, Executable, delete, func, select, update
 from sqlalchemy.orm import Session as DBSession
 
 from tarameteo.models import Alert as AlertRow
@@ -119,20 +119,14 @@ class AlertStore:
         self.db.commit()
 
     def confirm(self, alert_id: str) -> bool:
-        result = self.db.execute(
+        return self._write(
             update(AlertRow)
             .where(AlertRow.id == alert_id, AlertRow.confirmed == False)  # noqa: E712
             .values(confirmed=True)
-        )
-        self.db.commit()
-        return result.rowcount > 0
+        ) > 0
 
     def delete(self, alert_id: str) -> bool:
-        result = self.db.execute(
-            delete(AlertRow).where(AlertRow.id == alert_id)
-        )
-        self.db.commit()
-        return result.rowcount > 0
+        return self._write(delete(AlertRow).where(AlertRow.id == alert_id)) > 0
 
     def delete_unconfirmed(self, before: datetime) -> None:
         """Drop alerts whose confirm link has expired."""
@@ -165,9 +159,7 @@ class AlertStore:
 
     def set_token(self, old: str, new: str) -> int:
         """Point the token's alerts at the new token FCM gave the install."""
-        result = self.db.execute(update(AlertRow).where(AlertRow.push_token == old).values(push_token=new))
-        self.db.commit()
-        return result.rowcount
+        return self._write(update(AlertRow).where(AlertRow.push_token == old).values(push_token=new))
 
     def delete_by_token(self, token: str, alert_id: str | None = None) -> int:
         """Delete one of the token's alerts, or all of them (the install is gone)."""
@@ -195,7 +187,7 @@ class AlertStore:
         return [self._row_to_alert(row) for row in rows]
 
     def set_triggered(self, alert_id: str, triggered: bool, at: datetime) -> None:
-        values = {"triggered": triggered}
+        values: dict[str, bool | datetime] = {"triggered": triggered}
         if triggered:
             values["last_triggered_at"] = at
         self.db.execute(update(AlertRow).where(AlertRow.id == alert_id).values(**values))
@@ -211,7 +203,11 @@ class AlertStore:
         query = delete(AlertRow).where(recipient)
         if alert_id is not None:
             query = query.where(AlertRow.id == alert_id)
-        result = self.db.execute(query)
+        return self._write(query)
+
+    def _write(self, statement: Executable) -> int:
+        """Run an UPDATE or DELETE and commit; the number of rows it matched."""
+        result = cast(CursorResult, self.db.execute(statement))
         self.db.commit()
         return result.rowcount
 
