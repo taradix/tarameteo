@@ -62,7 +62,8 @@ describe("useWeather", () => {
   it("reports a failed request as an error", async () => {
     stubFetch({ "/api/sensors/agg/weather/aggregate": [] });
     stubEventSource();
-    const { result } = renderHook(() => useWeather(sensors, "start", new Date()), { wrapper: queryWrapper() });
+    const end = new Date();
+    const { result } = renderHook(() => useWeather(sensors, "start", end), { wrapper: queryWrapper() });
     await waitFor(() => expect(result.current.error).toMatchObject({ message: "404 Not Found" }));
   });
 
