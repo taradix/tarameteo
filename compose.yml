@@ -217,8 +217,6 @@ services:
       MQTT_USERNAME: ${MQTT_USERNAME:-admin}
       MQTT_PASSWORD: ${MQTT_PASSWORD}
       MOSQUITTO_TEMPLATE: /mosquitto.tpl
-    ports:
-      - '${MQTTS_PORT:-8883}:8883'
     networks:
       default:
         aliases:

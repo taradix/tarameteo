@@ -15,12 +15,13 @@ from tarameteo.ts import (
 
 
 @pytest.fixture(scope="session")
-def env_vars():
+def env_vars(compose_project_name):
     """Environment variables for the services.
 
     Static because they are persisted in volumes, e.g. mysql-vol-1.
     """
     return {
+        "COMPOSE_PROJECT_NAME": compose_project_name,
         "BORG_PASSPHRASE": "test",
         "CA_TOKEN": "test",
         "FACTORY_TOKEN": "factory",
