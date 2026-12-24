@@ -4,13 +4,16 @@ import hashlib
 import os
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 import paho.mqtt.publish
 from attrs import define
 from pydantic import BaseModel, Field
 
 from tarameteo.fs import atomic_write
+
+if TYPE_CHECKING:
+    from paho.mqtt.publish import AuthParameter
 
 # The size of an app slot in firmware/partitions.csv.
 MAX_SIZE = 0x1E0000
@@ -83,6 +86,9 @@ def publish_manifest(
     board: str, manifest: FirmwareManifest, env: Mapping[str, str] = os.environ, *, check_hostname: bool = True,
 ) -> None:
     """Publish the manifest retained on firmware/<board>, which the boards read each time they wake."""
+    auth: AuthParameter = {"username": env["MQTT_USERNAME"]}
+    if (password := env.get("MQTT_PASSWORD")) is not None:
+        auth["password"] = password
     paho.mqtt.publish.single(
         f"firmware/{board}",
         manifest.model_dump_json(),
@@ -90,6 +96,6 @@ def publish_manifest(
         retain=True,
         hostname=env.get("MQTT_BROKER_HOST", "mqtt"),
         port=int(env.get("MQTT_BROKER_PORT", "8883")),
-        auth={"username": env["MQTT_USERNAME"], "password": env.get("MQTT_PASSWORD")},
+        auth=auth,
         tls={"ca_certs": env["MQTT_CA_PATH"], "insecure": not check_hostname},
     )

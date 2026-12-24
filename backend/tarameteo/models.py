@@ -10,13 +10,15 @@ from sqlalchemy import (
     String,
 )
 from sqlalchemy.orm import (
+    DeclarativeBase,
     Mapped,
-    declarative_base,
     mapped_column,
 )
 from sqlalchemy.sql import false, func
 
-SQLModel = declarative_base()
+
+class SQLModel(DeclarativeBase):
+    pass
 
 
 class Alert(SQLModel):

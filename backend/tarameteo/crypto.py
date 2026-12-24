@@ -38,6 +38,7 @@ DEFAULT_KEY_SPEC = KeySpec()
 
 def generate_key_pem(key_spec: KeySpec = DEFAULT_KEY_SPEC) -> str:
     """Generate a private key in PEM format."""
+    private_key: PrivateKey
     if key_spec.algorithm is KeyAlgorithm.RSA:
         private_key = rsa.generate_private_key(
             public_exponent=65537,
@@ -61,7 +62,8 @@ def key_matches_cert(key_pem: str, cert_pem: str) -> bool:
     """True if the private key corresponds to the certificate's public key."""
     key_pub = load_key(key_pem).public_key()
     cert_pub = load_cert(cert_pem).public_key()
-    return cert_pub.public_numbers() == key_pub.public_numbers()
+    spki = serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+    return cert_pub.public_bytes(*spki) == key_pub.public_bytes(*spki)
 
 
 def load_cert(cert_pem: str) -> x509.Certificate:
