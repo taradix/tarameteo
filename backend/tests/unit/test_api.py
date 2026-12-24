@@ -582,7 +582,9 @@ NEW_ALERT = {"email": "user@example.com", "sensor": "outdoor", "field": "tempera
 def _link(notifier) -> str:
     """The path of the link in the last email."""
     body = notifier.send.call_args.args[2]
-    return re.search(r"http://test(\S+)", body).group(1)
+    match = re.search(r"http://test(\S+)", body)
+    assert match is not None
+    return match.group(1)
 
 
 def test_alert_confirm_needs_a_button_press(alert_api):

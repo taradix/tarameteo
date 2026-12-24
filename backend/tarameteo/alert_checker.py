@@ -77,7 +77,7 @@ class AlertService:
         return cls(notifier, env["ALERT_SECRET"], env["ALERT_BASE_URL"].rstrip("/"), push)
 
     def _url(self, action: AlertAction, payload: dict, expires_in: timedelta | None = None) -> str:
-        token = sign_token({**payload, "action": action}, self.secret, expires_in=expires_in and expires_in.total_seconds())
+        token = sign_token({**payload, "action": action}, self.secret, expires_in=expires_in.total_seconds() if expires_in else None)
         return f"{self.base_url}/api/alerts/{action}/{token}"
 
     def verify(self, token: str, action: AlertAction) -> dict | None:
@@ -86,10 +86,15 @@ class AlertService:
         return payload if payload and payload.get("action") == action else None
 
     async def send_confirm(self, alert: Alert, label: str | None = None) -> None:
+        # EmailServiceDep checks for the notifier, and confirm alerts are email alerts.
+        if self.notifier is None or alert.email is None:
+            raise RuntimeError("Confirm emails need an email notifier and an email alert")
         url = self._url(AlertAction.confirm, {"alert_id": alert.id}, CONFIRM_EXPIRY)
         await self.notifier.send(alert.email, *alert_text.email(alert, "confirm", url, label=label))
 
     async def send_manage(self, email: str, language: str) -> None:
+        if self.notifier is None:
+            raise RuntimeError("Email alerts not configured")
         url = self._url(AlertAction.manage, {"email": email.lower(), "language": language}, MANAGE_EXPIRY)
         text = alert_text.TEXT[language]
         await self.notifier.send(email, text["manage_subject"], text["manage_body"].format(url=url))
@@ -100,6 +105,7 @@ class AlertService:
         # The token is a secret, so it stays out of the logs; the app unsubscribes in-app, not by link.
         who = alert.email or "push"
         channel = "push" if alert.push_token else "email"
+        recipient: str | None
         if alert.push_token:
             notifier, recipient, headers = self.push, alert.push_token, None
             subject, body = alert_text.push(alert, key, value, label)
@@ -110,7 +116,7 @@ class AlertService:
             subject, body = alert_text.email(alert, key, url, value, manage, label)
             # One-click unsubscribe (RFC 8058): the mail client POSTs to the URL.
             headers = {"List-Unsubscribe": f"<{url}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
-        if notifier is None:
+        if notifier is None or recipient is None:
             ALERTS_SENT.labels(channel, "failed").inc()
             logger.error("Alert %s can't be sent: no notifier for %s", alert.id, who)
             return
@@ -118,7 +124,7 @@ class AlertService:
             await notifier.send(recipient, subject, body, headers)
         except Unregistered:
             # The install is gone, so none of its alerts can ever be delivered.
-            logger.info("Dropped %d alerts of an unregistered install", alert_store.delete_by_token(alert.push_token))
+            logger.info("Dropped %d alerts of an unregistered install", alert_store.delete_by_token(recipient))
             return
         except Exception:
             # The state stays, so the next check tries again.
