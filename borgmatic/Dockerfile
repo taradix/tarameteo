@@ -1,5 +1,5 @@
 # borgmatic has no InfluxDB hook, so its image gets the influx CLI, a static binary, for influx backup.
 FROM influxdb:2.10 AS influx
 
-FROM ghcr.io/taradix/borgmatic:main@sha256:7fc76867dcfc50474c1f8780e010a7e453f0ce648ba7e697d9379ef6ad4c001d
+FROM ghcr.io/taradix/borgmatic:main@sha256:667429aa8f9ecafaf8aedf3fa521e12d96e5b5519d17d212de639e80d46e315f
 COPY --from=influx /usr/local/bin/influx /usr/local/bin/influx
