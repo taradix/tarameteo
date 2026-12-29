@@ -2,12 +2,13 @@
 
 from collections.abc import Mapping
 from html import escape
+from typing import Any
 
 from tarameteo.alerts import Alert
 
 UNITS = {"temperature": "°C", "humidity": "%", "pressure": "hPa", "rain": "mm", "snow": "mm", "offline": "h"}
 
-TEXT = {
+TEXT: dict[str, dict[str, Any]] = {
     "en": {
         "colon": ":",
         "fields": {
