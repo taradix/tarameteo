@@ -62,9 +62,9 @@ def mqtt_publisher(mosquitto_service, make_certs):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("topic", ["tarameteo/weather/tm-de71ce/event", "weather/tm-de71ce/event"])
-async def test_mqtt_receive_message(make_mqtt_consumer, mqtt_publisher, topic):
-    """A sensor's message, on the prefixed or the legacy topic, should be received by the consumer."""
+async def test_mqtt_receive_message(make_mqtt_consumer, mqtt_publisher):
+    """A sensor's message should be received by the consumer."""
+    topic = "tarameteo/weather/tm-de71ce/event"
     loop = asyncio.get_running_loop()
     received = asyncio.Event()
     messages = []
@@ -73,7 +73,7 @@ async def test_mqtt_receive_message(make_mqtt_consumer, mqtt_publisher, topic):
         messages.append(message)
         loop.call_soon_threadsafe(received.set)
 
-    make_mqtt_consumer(topic.replace("tm-de71ce", "+"), handler)
+    make_mqtt_consumer("tarameteo/weather/+/event", handler)
     mqtt_publisher.publish(topic=topic, payload=json.dumps("data"))
 
     await asyncio.wait_for(received.wait(), timeout=10.0)
@@ -97,9 +97,9 @@ async def test_mqtt_receive_message_published_while_offline(make_mqtt_consumer, 
         messages.append(message)
         loop.call_soon_threadsafe(received.set)
 
-    consumer = make_mqtt_consumer("weather/+/event", handler)
+    consumer = make_mqtt_consumer("tarameteo/weather/+/event", handler)
     consumer._client.loop_stop()
-    mqtt_publisher.publish(topic="weather/tm-de71ce/event", payload=json.dumps("data")).wait_for_publish(timeout=5)
+    mqtt_publisher.publish(topic="tarameteo/weather/tm-de71ce/event", payload=json.dumps("data")).wait_for_publish(timeout=5)
     consumer._client.loop_start()
 
     await asyncio.wait_for(received.wait(), timeout=10.0)
@@ -161,11 +161,8 @@ async def _first_message(make_device_consumer, topic: str, timeout: float) -> MQ
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("prefix", ["tarameteo/", ""])
-async def test_publish_manifest_reaches_boards(
-    mosquitto_service, make_certs, make_device_consumer, manifest, unique, prefix,
-):
-    """The manifest should be retained for boards subscribing later, legacy ones on the unprefixed topic."""
+async def test_publish_manifest_reaches_boards(mosquitto_service, make_certs, make_device_consumer, manifest, unique):
+    """The manifest should be retained for boards subscribing later."""
     board = unique("text")
     publish_manifest(board, manifest, {
         "MQTT_BROKER_HOST": mosquitto_service.ip,
@@ -175,17 +172,16 @@ async def test_publish_manifest_reaches_boards(
         "MQTT_CA_PATH": make_certs("tm-c0ffee")["cafile"],
     }, check_hostname=False)
 
-    message = await _first_message(make_device_consumer, f"{prefix}firmware/{board}", timeout=10.0)
+    message = await _first_message(make_device_consumer, f"tarameteo/firmware/{board}", timeout=10.0)
 
-    assert_that(message, has_properties(topic=f"{prefix}firmware/{board}", data=manifest.model_dump(), retain=True))
+    assert_that(message, has_properties(topic=f"tarameteo/firmware/{board}", data=manifest.model_dump(), retain=True))
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("prefix", ["tarameteo/", ""])
-async def test_boards_cannot_publish_manifests(mqtt_publisher, make_device_consumer, manifest, unique, prefix):
+async def test_boards_cannot_publish_manifests(mqtt_publisher, make_device_consumer, manifest, unique):
     """A board publishing a manifest should be refused, so one station can't make others install an image."""
     board = unique("text")
-    topic = f"{prefix}firmware/{board}"
+    topic = f"tarameteo/firmware/{board}"
     mqtt_publisher.publish(topic, manifest.model_dump_json(), qos=1, retain=True).wait_for_publish(timeout=5)
 
     # The broker drops a refused publish silently, so the test is that nothing is retained.

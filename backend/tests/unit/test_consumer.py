@@ -21,7 +21,7 @@ from tarameteo.consumer import weather_handler
 from tarameteo.mqtt import MQTTMessage
 
 
-def make_message(topic="weather/jdd-carre/event", **payload):
+def make_message(topic="tarameteo/weather/jdd-carre/event", **payload):
     defaults = {
         "timestamp": int(datetime(2026, 4, 24, 12, 0, 0, tzinfo=UTC).timestamp()),
         "temperature": 22.5,
@@ -117,7 +117,7 @@ async def test_weather_handler_publishes_to_sensor_channel(memory_writer, memory
     name = unique("text")
     async with memory_queue.connect(f"weather:{name}") as q:
         await weather_handler(
-            make_message(topic=f"weather/{name}/event", temperature=22.5, humidity=60.0, pressure=1013.25),
+            make_message(topic=f"tarameteo/weather/{name}/event", temperature=22.5, humidity=60.0, pressure=1013.25),
             ts_writer=memory_writer,
             queue=q,
         )
@@ -131,7 +131,7 @@ async def test_weather_handler_publishes_to_correct_channel(memory_writer, memor
     name = unique("text")
     async with memory_queue.connect(f"weather:{name}") as q:
         await weather_handler(
-            make_message(topic=f"weather/{name}/event"),
+            make_message(topic=f"tarameteo/weather/{name}/event"),
             ts_writer=memory_writer,
             queue=q,
         )
@@ -189,14 +189,19 @@ async def test_weather_handler_raises_publish_errors(memory_writer):
         await weather_handler(make_message(), ts_writer=memory_writer, queue=BrokenQueue())
 
 
-@pytest.mark.parametrize("topic", ["tarameteo/weather/jdd-carre/event", "weather/jdd-carre/event"])
-async def test_weather_handler_accepts_prefixed_and_legacy_topics(memory_store, memory_writer, memory_queue, topic):
-    await weather_handler(make_message(topic=topic), ts_writer=memory_writer, queue=memory_queue)
+async def test_weather_handler_tags_the_sensor_from_the_topic(memory_store, memory_writer, memory_queue):
+    await weather_handler(
+        make_message(topic="tarameteo/weather/jdd-carre/event"), ts_writer=memory_writer, queue=memory_queue,
+    )
 
     assert_that(memory_store.points, contains_exactly(has_properties(tags=has_entries(device_id="jdd-carre"))))
 
 
-@pytest.mark.parametrize("topic", ["taradar/weather/jdd-carre/event", "tarameteo/status/jdd-carre"])
+@pytest.mark.parametrize("topic", [
+    "taradar/weather/jdd-carre/event",
+    "tarameteo/status/jdd-carre",
+    "weather/jdd-carre/event",
+])
 async def test_weather_handler_skips_other_topics(memory_store, memory_writer, memory_queue, topic):
     await weather_handler(make_message(topic=topic), ts_writer=memory_writer, queue=memory_queue)
 
