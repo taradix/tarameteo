@@ -8,11 +8,16 @@
 #include "StationSettings.h"
 #include "WeatherData.h"
 
+// Prefixes every topic, so other apps' devices can share the broker (mosquitto/docker-entrypoint.sh).
+#ifndef MQTT_TOPIC_PREFIX
+#define MQTT_TOPIC_PREFIX "tarameteo/"
+#endif
+
 class MqttClient {
 public:
     static const int MAX_RETRIES = 3;
     // Every packet in or out, a manifest of FirmwareManifest::MAX_MESSAGE_BYTES and its
-    // firmware/<board> topic, and the JSON of a reading.
+    // tarameteo/firmware/<board> topic, and the JSON of a reading.
     static const int BUFFER_SIZE = 1024;
     static const int DNS_RETRIES = 3;
     static const int DNS_RETRY_DELAY_MS = 2000;
@@ -35,9 +40,9 @@ private:
     FactoryIdentity& _identity;
     StationSettings& _settings;
     char _lastError[128];
-    char _topic[64];
+    char _topic[96];
     char _clientId[32];
-    char _lwTopic[64];
+    char _lwTopic[96];
 
     WiFiClientSecure _wifiClientSecure;
     PubSubClient _mqttClient;

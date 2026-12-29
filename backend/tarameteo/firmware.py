@@ -85,15 +85,17 @@ class FirmwareStore:
 def publish_manifest(
     board: str, manifest: FirmwareManifest, env: Mapping[str, str] = os.environ, *, check_hostname: bool = True,
 ) -> None:
-    """Publish the manifest retained on firmware/<board>, which the boards read each time they wake."""
+    """Publish the manifest retained on tarameteo/firmware/<board>, which the boards read each time they wake.
+
+    Also on firmware/<board>, where boards flashed before the app prefix read it, so they can update.
+    """
     auth: AuthParameter = {"username": env["MQTT_USERNAME"]}
     if (password := env.get("MQTT_PASSWORD")) is not None:
         auth["password"] = password
-    paho.mqtt.publish.single(
-        f"firmware/{board}",
-        manifest.model_dump_json(),
-        qos=1,
-        retain=True,
+    payload = manifest.model_dump_json()
+    paho.mqtt.publish.multiple(
+        [{"topic": topic, "payload": payload, "qos": 1, "retain": True}
+         for topic in (f"tarameteo/firmware/{board}", f"firmware/{board}")],
         hostname=env.get("MQTT_BROKER_HOST", "mqtt"),
         port=int(env.get("MQTT_BROKER_PORT", "8883")),
         auth=auth,

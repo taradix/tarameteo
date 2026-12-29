@@ -187,3 +187,17 @@ async def test_weather_handler_raises_publish_errors(memory_writer):
 
     with pytest.raises(RuntimeError, match="publish failure"):
         await weather_handler(make_message(), ts_writer=memory_writer, queue=BrokenQueue())
+
+
+@pytest.mark.parametrize("topic", ["tarameteo/weather/jdd-carre/event", "weather/jdd-carre/event"])
+async def test_weather_handler_accepts_prefixed_and_legacy_topics(memory_store, memory_writer, memory_queue, topic):
+    await weather_handler(make_message(topic=topic), ts_writer=memory_writer, queue=memory_queue)
+
+    assert_that(memory_store.points, contains_exactly(has_properties(tags=has_entries(device_id="jdd-carre"))))
+
+
+@pytest.mark.parametrize("topic", ["taradar/weather/jdd-carre/event", "tarameteo/status/jdd-carre"])
+async def test_weather_handler_skips_other_topics(memory_store, memory_writer, memory_queue, topic):
+    await weather_handler(make_message(topic=topic), ts_writer=memory_writer, queue=memory_queue)
+
+    assert_that(memory_store.points, empty())
