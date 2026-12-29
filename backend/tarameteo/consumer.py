@@ -22,9 +22,8 @@ from tarameteo.ts import TS_ERRORS, TSWriter
 
 logger = logging.getLogger(__name__)
 
-# The app prefix lets other apps share the broker. Sensors flashed before it
-# publish on weather/<sensor>/event, and never stop if they don't update.
-TOPICS = ("tarameteo/weather/+/event", "weather/+/event")
+# The app prefix lets other apps share the broker.
+TOPICS = ("tarameteo/weather/+/event",)
 
 
 async def weather_handler(
@@ -35,13 +34,12 @@ async def weather_handler(
     alerts: AlertService | None = None,
 ):
     try:
-        # Legacy sensors publish without the app prefix (TOPICS).
-        domain, device_id, category = message.topic.removeprefix("tarameteo/").split("/")
+        app, domain, device_id, category = message.topic.split("/")
     except ValueError:
         logger.warning("Invalid topic format: %s", message.topic)
         return
 
-    if domain != "weather" or category != "event":
+    if (app, domain, category) != ("tarameteo", "weather", "event"):
         logger.warning("Invalid topic: %s", message.topic)
         return
 

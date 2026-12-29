@@ -18,10 +18,10 @@ def test_mqtt_consumer_skips_invalid_json(logger_handler):
         host="localhost",
         cafile="ca.pem",
         client_id="test",
-        topics=("weather/+/event",),
+        topics=("tarameteo/weather/+/event",),
         on_message=messages.append,
     )
-    msg = mqtt.MQTTMessage(topic=b"weather/test/event")
+    msg = mqtt.MQTTMessage(topic=b"tarameteo/weather/test/event")
     msg.payload = b"not json"
 
     consumer._on_message(None, None, msg)
