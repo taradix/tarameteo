@@ -103,19 +103,17 @@ class CAClient:
             ) from e
 
         except httpx.TimeoutException as e:
-            r = e.request
             raise IssueCertificateError(
                 message="Timeout while requesting certificate",
-                method=r.method,
-                url=str(r.url),
+                method=e.request.method,
+                url=str(e.request.url),
             ) from e
 
         except httpx.RequestError as e:
-            r = e.request
             raise IssueCertificateError(
                 message=f"Network error while requesting certificate: {type(e).__name__}",
-                method=r.method,
-                url=str(r.url),
+                method=e.request.method,
+                url=str(e.request.url),
             ) from e
 
         try:

@@ -358,9 +358,11 @@ def make_args_parser():
 
 def ttl_days_arg(value: str) -> int:
     try:
-        return validate_ttl_days(int(value))
+        days = int(value)
+        validate_ttl_days(days)
     except ValueError as e:
         raise ArgumentTypeError(str(e)) from e
+    return days
 
 
 def main(argv=None) -> int:
@@ -371,6 +373,7 @@ def main(argv=None) -> int:
     if args.output_dir.exists() and not args.output_dir.is_dir():
         args_parser.error(f"--output-dir {args.output_dir!r} exists but is not a directory")
 
+    result: InitResult | IssueResult
     match args.command:
         case "init":
             result = init(

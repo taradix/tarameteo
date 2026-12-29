@@ -43,7 +43,7 @@ def sensor_id_of(csr_pem: str) -> str:
     """
     csr = load_csr(csr_pem)
     names = [a.value for a in csr.subject.get_attributes_for_oid(NameOID.COMMON_NAME)]
-    if len(names) != 1 or not SENSOR_ID.fullmatch(names[0]):
+    if len(names) != 1 or not isinstance(names[0], str) or not SENSOR_ID.fullmatch(names[0]):
         raise ValueError("A client certificate needs exactly one CN like tm-1a2b3c")
     try:
         csr.extensions.get_extension_for_class(x509.SubjectAlternativeName)
