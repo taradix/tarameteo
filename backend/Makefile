@@ -27,6 +27,8 @@ check: $(VENV)
 	@$(RUN) deptry .
 	@echo "==> Checking Python imports..."
 	@$(RUN) lint-imports
+	@echo "==> Type checking Python code..."
+	@$(RUN) mypy
 	@$(MAKE) --no-print-directory openapi
 	@git diff --exit-code openapi.json
 
