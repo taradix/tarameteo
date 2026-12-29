@@ -375,15 +375,15 @@ class InfluxWriter(TSWriter):
     def _to_influx_point(self, p: TSPoint) -> Point:
         ip = Point(p.measurement)
 
-        for k, v in p.tags.items():
-            if v is not None:
-                ip.tag(str(k), v)
+        for key, tag in p.tags.items():
+            if tag is not None:
+                ip.tag(str(key), tag)
 
         if not p.fields:
             raise ValueError("Influx requires at least one field")
-        for k, value in p.fields.items():
+        for key, value in p.fields.items():
             if value is not None:
-                ip.field(str(k), value)
+                ip.field(str(key), value)
 
         return ip.time(p.timestamp)
 
