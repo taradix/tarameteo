@@ -64,3 +64,48 @@ tests:
               severity: warn
               summary: Tarameteo email alerts failing
               description: Some email alerts couldn't be sent in the last hour.
+
+  - name: A probe down for 30m burns the budget fast
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-mqtt",instance="tarameteo-mosquitto:8884"}'
+        values: '1x60 0x30'
+      - series: 'probe_success{job="blackbox-http",instance="https://tarameteo-nginx:443"}'
+        values: '1x90'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: MeteoAvailabilityBudgetBurningFast
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              summary: Tarameteo is failing its probes fast enough to spend its 30-day error budget in 2 days
+              description: Over 7.2% of the web and MQTT probes failed in the last hour. The probe_success series by job show which service fails.
+
+  - name: A 3m probe blip doesn't burn the budget fast
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-mqtt",instance="tarameteo-mosquitto:8884"}'
+        values: '1x60 0 0 0 1x30'
+      - series: 'probe_success{job="blackbox-http",instance="https://tarameteo-nginx:443"}'
+        values: '1x95'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: MeteoAvailabilityBudgetBurningFast
+        exp_alerts: []
+
+  - name: Probes failing 5% of the time burn the budget slowly
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-http",instance="https://tarameteo-nginx:443"}'
+        values: '0.95x60'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: MeteoAvailabilityBudgetBurningSlowly
+        exp_alerts:
+          - exp_labels:
+              severity: warn
+              summary: Tarameteo is failing its probes fast enough to spend its 30-day error budget in 5 days
+              description: Over 3% of the web and MQTT probes failed in the last 6 hours, often from a service that flaps. The probe_success series by job show which service fails.
+      - eval_time: 20m
+        alertname: MeteoAvailabilityBudgetBurningFast
+        exp_alerts: []
