@@ -17,5 +17,5 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Downloaded tools, like taramatic
+# Downloaded tools, like taracompose
 .bin/
