@@ -115,7 +115,7 @@ def to_point(reading: Reading) -> TSPoint:
     )
 
 
-def from_point[R: (WeatherReading, AggregateReading)](point: TSPoint, model: type[R]) -> R:
+def from_point[R: Reading](point: TSPoint, model: type[R]) -> R:
     """Map an Influx point back to the reading type it was queried as, the reverse of to_point."""
     return model(
         sensor=point.tags[SENSOR_TAG],
