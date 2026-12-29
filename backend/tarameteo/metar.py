@@ -64,16 +64,10 @@ def _parse_observations(observations: list[dict]) -> list[MetarReading]:
         if icao_id not in _SENSOR_BY_ICAO:
             continue
 
-        obs_time = obs.get("obsTime")
-        temp = obs.get("temp")
-        dewp = obs.get("dewp")
-        altim = obs.get("altim")
-        lat = obs.get("lat")
-        lon = obs.get("lon")
-        elev = obs.get("elev")
-
-        if any(v is None for v in (obs_time, temp, dewp, altim, lat, lon, elev)):
+        if any(obs.get(k) is None for k in ("obsTime", "temp", "dewp", "altim", "lat", "lon", "elev")):
             continue
+        obs_time, temp, dewp, altim = obs["obsTime"], obs["temp"], obs["dewp"], obs["altim"]
+        lat, lon, elev = obs["lat"], obs["lon"], obs["elev"]
 
         readings.append(
             MetarReading(
@@ -124,7 +118,7 @@ class MetarSource(Source):
     async def run_once(self, client: httpx.AsyncClient) -> list[WeatherReading]:
         """Fetch recent METAR observations for all sensors."""
         readings = await fetch_recent(client)
-        weather_readings = []
+        weather_readings: list[WeatherReading] = []
         by_icao: dict[str, list[MetarReading]] = {}
         for r in readings:
             by_icao.setdefault(r.icao_id, []).append(r)

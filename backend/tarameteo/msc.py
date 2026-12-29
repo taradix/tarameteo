@@ -143,7 +143,7 @@ class MscSource(Source):
     async def run_once(self, client: httpx.AsyncClient) -> list[WeatherReading]:
         """Fetch current month hourly data for all MSC sensors."""
         now = datetime.now(UTC)
-        weather_readings = []
+        weather_readings: list[WeatherReading] = []
         for sensor in SENSORS:
             readings = await fetch_month(client, sensor, now.year, now.month)
             if not readings:

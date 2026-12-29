@@ -109,7 +109,7 @@ def _parse_page(html: str, year: int, month: int) -> list[MelccfpReading]:
             continue
 
         # Data cells use class 'bordure_t'; 'bordure_TD' cells are spacers/flags.
-        data = [c for c in cells if "bordure_t" in c.get("class", [])]
+        data = [c for c in cells if "bordure_t" in c.get_attribute_list("class")]
         if len(data) < 5:
             continue
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from typing import Any
 
 import httpx
@@ -31,7 +32,7 @@ class Source(ABC):
         return type(self).__name__
 
     @abstractmethod
-    async def run_once(self, client: httpx.AsyncClient) -> list[Reading]:
+    async def run_once(self, client: httpx.AsyncClient) -> Sequence[Reading]:
         """Fetch the current data for all sensors, oldest first per sensor."""
 
     @property

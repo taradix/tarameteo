@@ -142,10 +142,11 @@ class SensorService:
         if bbox is not None:
             sensors = [s for s in sensors if bbox.contains(s.latitude, s.longitude)]
         if near is not None:
+            distances = {s.name: distance_km(*near, s.latitude, s.longitude) for s in sensors}
+            sensors = [s for s in sensors if radius_km is None or distances[s.name] <= radius_km]
+            sensors.sort(key=lambda s: distances[s.name])
             for s in sensors:
-                s.distance_km = distance_km(*near, s.latitude, s.longitude)
-            sensors = [s for s in sensors if radius_km is None or s.distance_km <= radius_km]
-            sensors.sort(key=lambda s: s.distance_km)
+                s.distance_km = distances[s.name]
 
         if limit is not None and len(sensors) > limit:
             return SensorList(sensors=sensors[:limit], truncated=True)
@@ -205,7 +206,7 @@ class SensorService:
             tags={SENSOR_TAG: name},
             limit=limit,
         )
-        return [from_point(p) for p in points]
+        return [from_point(p, WeatherReading) for p in points]
 
     # The label only names the sensor and its ID does too, so a store failure falls back to the ID.
     def get_label(self, name: str) -> str | None:
@@ -234,7 +235,7 @@ class SensorService:
         )
         if point is None:
             return None
-        return from_point(point)
+        return from_point(point, WeatherReading)
 
     def get_statistics(self, name: str) -> SensorStatistics:
         now = datetime.now(UTC)
@@ -285,7 +286,7 @@ class SensorService:
             tags={SENSOR_TAG: name},
             limit=limit,
         )
-        return [from_point(p) for p in points]
+        return [from_point(p, AggregateReading) for p in points]
 
     def get_sensor(self, name: str) -> SensorInfo:
         latest = self.get_latest(name)
@@ -327,7 +328,7 @@ class SensorService:
 
 
 def _average(points: Iterable[TSPoint], field: str) -> float | None:
-    values = [p.fields[field] for p in points if p.fields.get(field) is not None]
+    values = [float(p.fields[field]) for p in points if p.fields.get(field) is not None]
     if not values:
         return None
     return sum(values) / len(values)
