@@ -61,6 +61,7 @@ jobs:
 
   publish:
     runs-on: ubuntu-latest
+    environment: firmware-release
     needs: [version, build]
     env:
       version: ${{ needs.version.outputs.version }}
