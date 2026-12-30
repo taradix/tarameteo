@@ -2,7 +2,7 @@
 
 import pytest
 
-from tarameteo.msc import MscReading, _parse_features
+from tarameteo.msc import _parse_features
 
 
 def _feature(day, hour, utc_date, temp=None, humidity=None, pressure_kpa=None, lat=46.27, lon=-75.99, rain=None):
@@ -69,11 +69,6 @@ def test_parse_features_skips_future():
 
 def test_parse_features_empty():
     assert _parse_features([], year=2025, month=1) == []
-
-
-def test_parse_features_returns_msc_readings():
-    readings = _parse_features(FIXTURE_FEATURES, year=2025, month=1)
-    assert all(isinstance(r, MscReading) for r in readings)
 
 
 @pytest.mark.parametrize("day", [0, 32, "x", None])

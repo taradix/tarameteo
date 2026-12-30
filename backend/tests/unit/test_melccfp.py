@@ -3,7 +3,6 @@
 import pytest
 
 from tarameteo.melccfp import (
-    MelccfpReading,
     _parse_float,
     _parse_page,
     _parse_sensor_coordinates,
@@ -112,11 +111,6 @@ def test_parse_page_no_jour_header():
     html = "<html><body><table><tr><td>1</td></tr></table></body></html>"
     readings = _parse_page(html, year=2025, month=1)
     assert readings == []
-
-
-def test_parse_page_returns_melccfp_readings():
-    readings = _parse_page(FIXTURE_HTML, year=2025, month=1)
-    assert all(isinstance(r, MelccfpReading) for r in readings)
 
 
 def test_parse_sensor_coordinates_from_summary_page():

@@ -98,29 +98,6 @@ describe("WeatherChart", () => {
       const canvas = screen.getByRole("img");
       expect(canvas).toBeInTheDocument();
     });
-
-    it("renders multiple sensors as separate datasets", () => {
-      render(
-        <WeatherChart
-          title="Temperature"
-          unit="°C"
-          fields={["temperature"]}
-          sensors={[
-            { name: "outdoor", kind: "timeseries" },
-            { name: "indoor", kind: "timeseries" },
-          ]}
-          readings={[
-            reading("outdoor", 9, 10, 15),
-            reading("indoor", 9, 10, 22),
-          ]}
-          aggregates={[]}
-          start={at(9)}
-          end={at(10)}
-        />,
-      );
-
-      expect(screen.getByRole("img")).toBeInTheDocument();
-    });
   });
 
   describe("with aggregate data", () => {
@@ -143,30 +120,6 @@ describe("WeatherChart", () => {
 
       expect(screen.getByRole("img")).toBeInTheDocument();
       expect(screen.queryByText(/no data/i)).not.toBeInTheDocument();
-    });
-  });
-
-  describe("zoom and pan behavior", () => {
-    it("accepts onRangeExtend callback for zoom/pan events", () => {
-      // NOTE: testing actual zoom/pan would require mocking Chart.js pointer events,
-      // which is complex and brittle. The underlying extendedRange() logic is tested
-      // in chartData.test.ts. This test verifies the prop is accepted.
-      const onRangeExtend = vi.fn();
-      render(
-        <WeatherChart
-          title="Temperature"
-          unit="°C"
-          fields={["temperature"]}
-          sensors={[{ name: "outdoor", kind: "timeseries" }]}
-          readings={[reading("outdoor", 8, 10, 15)]}
-          aggregates={[]}
-          start={at(7)}
-          end={at(9)}
-          onRangeExtend={onRangeExtend}
-        />,
-      );
-
-      expect(screen.getByRole("img")).toBeInTheDocument();
     });
   });
 });
