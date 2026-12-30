@@ -302,21 +302,21 @@ async def post_alert(
     body: AlertCreate, alerts: EmailServiceDep, alert_store: AlertStoreDep, service: SensorServiceDep,
 ) -> dict[str, str]:
     # The sensor name goes into an email to an unconfirmed address, so only send names we know.
-    sensors = service.list_sensors(names=[body.sensor]).sensors
+    sensors = (await asyncio.to_thread(service.list_sensors, names=[body.sensor])).sensors
     if not sensors:
         raise HTTPException(status_code=422, detail=f"Unknown sensor {body.sensor!r}")
 
-    alert_store.delete_unconfirmed(datetime.now(UTC) - CONFIRM_EXPIRY)
-    if alert_store.count_by_email(body.email) >= MAX_ALERTS:
+    await asyncio.to_thread(alert_store.delete_unconfirmed, datetime.now(UTC) - CONFIRM_EXPIRY)
+    if await asyncio.to_thread(alert_store.count_by_email, body.email) >= MAX_ALERTS:
         raise HTTPException(status_code=409, detail=f"At most {MAX_ALERTS} alerts per email")
     # Same answer as when sent, so this doesn't tell anyone about the address.
-    if alert_store.count_by_email(body.email, confirmed=False) >= MAX_PENDING:
+    if await asyncio.to_thread(alert_store.count_by_email, body.email, confirmed=False) >= MAX_PENDING:
         return {"status": "confirmation_sent"}
 
     alert = Alert(id=uuid.uuid4().hex, **body.model_dump())
     # Saved only once sent, so a failed send doesn't leave a pending alert that counts against MAX_PENDING.
     await alerts.send_confirm(alert, sensors[0].label)
-    alert_store.create(alert)
+    await asyncio.to_thread(alert_store.create, alert)
     return {"status": "confirmation_sent"}
 
 
@@ -398,7 +398,9 @@ async def post_alert_manage(
     email, now = body.email.lower(), datetime.now(UTC)
     # NOTE: in-memory and per process, so a restart forgets it; fine for one API process.
     sent = request.app.state.manage_sent
-    if alert_store.count_by_email(email) and now - sent.get(email, datetime.min.replace(tzinfo=UTC)) >= MANAGE_EVERY:
+    if now - sent.get(email, datetime.min.replace(tzinfo=UTC)) >= MANAGE_EVERY and await asyncio.to_thread(
+        alert_store.count_by_email, email
+    ):
         sent[email] = now
         await alerts.send_manage(body.email, body.language)
     return {"status": "sent"}
