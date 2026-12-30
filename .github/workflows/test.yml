@@ -241,3 +241,11 @@ jobs:
       contents: write
     uses: ./.github/workflows/android-build.yml
     secrets: inherit
+
+  security-scan:
+    if: github.event_name == 'push'
+    needs: promote
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/security-scan.yml
