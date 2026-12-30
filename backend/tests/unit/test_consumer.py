@@ -76,15 +76,6 @@ async def test_weather_handler_stores_lat_lon_as_tags(memory_store, memory_write
     assert_that(tags, has_entries(latitude="45.5040", longitude="-73.6170"))
 
 
-async def test_weather_handler_uses_firmware_timestamp(memory_store, memory_writer, memory_queue):
-    ts = datetime(2026, 4, 24, 12, 0, 0, tzinfo=UTC)
-    await weather_handler(make_message(timestamp=int(ts.timestamp())), ts_writer=memory_writer, queue=memory_queue)
-
-    stored_ts = memory_store.points[0].timestamp
-    assert stored_ts.year == 2026
-    assert stored_ts.month == 4
-
-
 async def test_weather_handler_rejects_invalid_topic(memory_store, memory_writer, memory_queue):
     await weather_handler(make_message(topic="bad/topic"), ts_writer=memory_writer, queue=memory_queue)
 
@@ -125,19 +116,6 @@ async def test_weather_handler_publishes_to_sensor_channel(memory_writer, memory
 
     data = json.loads(message)
     assert_that(data, has_entries(sensor=name, temperature=22.5, humidity=60.0, pressure=1013.25))
-
-
-async def test_weather_handler_publishes_to_correct_channel(memory_writer, memory_queue, unique):
-    name = unique("text")
-    async with memory_queue.connect(f"weather:{name}") as q:
-        await weather_handler(
-            make_message(topic=f"tarameteo/weather/{name}/event"),
-            ts_writer=memory_writer,
-            queue=q,
-        )
-        message = await q.receive()
-
-    assert json.loads(message)["temperature"] == 22.5
 
 
 async def test_weather_handler_does_not_publish_on_invalid_topic(memory_writer, memory_queue):

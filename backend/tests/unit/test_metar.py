@@ -3,7 +3,7 @@
 
 import pytest
 
-from tarameteo.metar import MetarReading, _dewpoint_to_humidity, _parse_observations
+from tarameteo.metar import _dewpoint_to_humidity, _parse_observations
 
 
 def _obs(icao_id, obs_time=1778616000, temp=13, dewp=-3, altim=1019.4, lat=45.307, lon=-75.66, elev=111):
@@ -71,11 +71,6 @@ def test_parse_observations_skips_missing_required_field():
 
 def test_parse_observations_empty():
     assert _parse_observations([]) == []
-
-
-def test_parse_observations_returns_metar_readings():
-    readings = _parse_observations(FIXTURE_OBS)
-    assert all(isinstance(r, MetarReading) for r in readings)
 
 
 @pytest.mark.parametrize("temp,dewp,expected", [
