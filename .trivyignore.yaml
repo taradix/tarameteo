@@ -1,0 +1,4 @@
+vulnerabilities:
+  - id: CVE-2026-114613
+    statement: msgpack 1.2.3 has the fix, but borg 1.4.5 requires msgpack<=1.2.1 and checks it at start. Until borg 1.4.6.
+    expired_at: 2027-03-31
