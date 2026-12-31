@@ -3,7 +3,8 @@ FROM python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda1
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache \
+    && pip uninstall -y pip
 
 FROM base AS build
 
