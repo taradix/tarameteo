@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { format, parseISO } from "date-fns";
+import { format, isValid, parseISO } from "date-fns";
 import { isPreset, PRESETS } from "../hooks/useDashboardState";
 
 interface Props {
@@ -55,7 +55,10 @@ export function RangePicker({ preset, start, end, onChange }: Props) {
             <input
               type="datetime-local"
               value={format(start, LOCAL_FORMAT)}
-              onChange={(e) => onChange({ preset: "custom", start: parseISO(e.target.value) })}
+              onChange={(e) => {
+                const next = parseISO(e.target.value);
+                if (isValid(next)) onChange({ preset: "custom", start: next });
+              }}
               className="rounded border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
             />
           </label>
