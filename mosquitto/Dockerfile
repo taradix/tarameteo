@@ -2,7 +2,7 @@ FROM eclipse-mosquitto:2.0@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682
 # Links the ghcr package to the repository.
 LABEL org.opencontainers.image.source=https://github.com/taradix/tarameteo
 
-RUN apk add --no-cache envsubst
+RUN apk upgrade --no-cache && apk add --no-cache envsubst
 
 COPY docker-entrypoint.sh /
 ENTRYPOINT ["/docker-entrypoint.sh"]
