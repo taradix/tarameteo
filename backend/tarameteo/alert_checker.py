@@ -120,24 +120,30 @@ class AlertService:
             ALERTS_SENT.labels(channel, "failed").inc()
             logger.error("Alert %s can't be sent: no notifier for %s", alert.id, who)
             return
+        # Claimed before sending, so two readings at once can't both send it.
+        triggered = key in ("alert", "offline")
+        at = datetime.now(UTC) if triggered else None
+        if not await asyncio.to_thread(alert_store.set_triggered, alert.id, triggered, at):
+            return
         try:
             await notifier.send(recipient, subject, body, headers)
         except Unregistered:
             # The install is gone, so none of its alerts can ever be delivered.
-            logger.info("Dropped %d alerts of an unregistered install", alert_store.delete_by_token(recipient))
+            dropped = await asyncio.to_thread(alert_store.delete_by_token, recipient)
+            logger.info("Dropped %d alerts of an unregistered install", dropped)
             return
         except Exception:
-            # The state stays, so the next check tries again.
+            # Back to the old state, so the next check tries again.
+            await asyncio.to_thread(alert_store.set_triggered, alert.id, not triggered)
             ALERTS_SENT.labels(channel, "failed").inc()
             logger.exception("Failed to send alert %s to %s", alert.id, who)
             return
-        alert_store.set_triggered(alert.id, key in ("alert", "offline"), datetime.now(UTC))
         ALERTS_SENT.labels(channel, "sent").inc()
         logger.info("Alert %s sent %s to %s", alert.id, key, who)
 
     async def check(self, reading: Reading, alert_store: AlertStore) -> None:
         """Notify once when a value crosses its threshold, and once when it's back to normal."""
-        for alert in alert_store.list_by_sensor(reading.sensor):
+        for alert in await asyncio.to_thread(alert_store.list_by_sensor, reading.sensor):
             if alert.field == "offline":
                 # Sources re-send their last reading on startup, so only a recent one means it's back.
                 if alert.triggered and datetime.now(UTC) - reading.timestamp <= timedelta(hours=alert.threshold):
@@ -154,7 +160,7 @@ class AlertService:
     async def check_offline(self, last_seen: dict[str, TSPoint], alert_store: AlertStore) -> None:
         """Notify once when a sensor's last reading is older than its alert's hours; check() says when it's back."""
         now = datetime.now(UTC)
-        for alert in alert_store.list_offline():
+        for alert in await asyncio.to_thread(alert_store.list_offline):
             seen = last_seen.get(alert.sensor)
             hours = (now - seen.timestamp).total_seconds() / 3600 if seen else alert.threshold
             if seen is None or hours > alert.threshold:

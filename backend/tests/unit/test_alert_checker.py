@@ -1,5 +1,6 @@
 """Tests for tarameteo.alert_checker."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
@@ -26,13 +27,25 @@ from tarameteo.ts import TSPoint
 
 
 @pytest.fixture
-def alert_store():
-    engine = create_engine("sqlite:///:memory:")
+def make_alert_store(tmp_path):
+    """Stores with sessions of their own on one database, like concurrent check_reading calls."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'alerts.db'}")
     SQLModel.metadata.create_all(engine)
-    db = Session(engine)
-    yield AlertStore(db)
-    db.close()
+    sessions = []
+
+    def make() -> AlertStore:
+        sessions.append(Session(engine))
+        return AlertStore(sessions[-1])
+
+    yield make
+    for db in sessions:
+        db.close()
     engine.dispose()
+
+
+@pytest.fixture
+def alert_store(make_alert_store):
+    return make_alert_store()
 
 
 @pytest.fixture
@@ -250,6 +263,21 @@ async def test_retries_when_sending_fails(alert_store, notifier):
     await _check(alert_store, notifier, temperature=-25.0)
 
     assert_that(notifier.send.call_count, equal_to(2))
+
+
+async def test_concurrent_readings_over_the_threshold_notify_once(make_alert_store, notifier):
+    alert_store = make_alert_store()
+    alert_store.create(_alert())
+
+    async def slow_send(*args):
+        await asyncio.sleep(0.01)
+
+    notifier.send.side_effect = slow_send
+    alerts = AlertService(notifier, "s", "http://localhost")
+
+    await asyncio.gather(*(alerts.check(_reading(temperature=-25.0), make_alert_store()) for _ in range(2)))
+
+    assert_that(notifier.send.call_count, equal_to(1))
 
 
 def test_from_env_requires_base_url():

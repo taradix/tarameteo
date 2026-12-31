@@ -186,12 +186,13 @@ class AlertStore:
         ).scalars().all()
         return [self._row_to_alert(row) for row in rows]
 
-    def set_triggered(self, alert_id: str, triggered: bool, at: datetime) -> None:
+    def set_triggered(self, alert_id: str, triggered: bool, at: datetime | None = None) -> bool:
+        """Flip the alert to triggered or back; False when another check already did."""
         values: dict[str, bool | datetime] = {"triggered": triggered}
-        if triggered:
+        if at is not None:
             values["last_triggered_at"] = at
-        self.db.execute(update(AlertRow).where(AlertRow.id == alert_id).values(**values))
-        self.db.commit()
+        query = update(AlertRow).where(AlertRow.id == alert_id, AlertRow.triggered == (not triggered))
+        return self._write(query.values(**values)) == 1
 
     def _list_for(self, recipient) -> list[Alert]:
         rows = self.db.execute(

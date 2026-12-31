@@ -88,6 +88,13 @@ def test_set_triggered(alert_store):
     assert_that(alert_store.get("test-1"), has_properties(triggered=False, last_triggered_at=not_none()))
 
 
+def test_set_triggered_on_a_triggered_alert_returns_false(alert_store):
+    alert_store.create(_make_alert())
+    alert_store.set_triggered("test-1", True, datetime.now(UTC))
+
+    assert_that(alert_store.set_triggered("test-1", True, datetime.now(UTC)), equal_to(False))
+
+
 def test_delete_unconfirmed_keeps_recent_and_confirmed(alert_store):
     alert_store.create(_make_alert(id="pending"))
     alert_store.create(_make_alert(id="confirmed", confirmed=True))
