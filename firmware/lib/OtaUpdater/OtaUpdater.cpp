@@ -83,9 +83,13 @@ bool signedText(const char *board, const FirmwareManifest &manifest, char *out, 
   if (n < 0 || (size_t)n + 2 * sizeof(manifest.sha256) >= size) {
     return false;
   }
+  static const char HEX_DIGITS[] = "0123456789abcdef";
+  char *p = out + n;
   for (uint8_t byte : manifest.sha256) {
-    n += snprintf(out + n, size - n, "%02x", byte);
+    *p++ = HEX_DIGITS[byte >> 4];
+    *p++ = HEX_DIGITS[byte & 0x0f];
   }
+  *p = '\0';
   return true;
 }
 
