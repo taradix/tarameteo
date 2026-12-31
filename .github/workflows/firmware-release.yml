@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up firmware environment
-        uses: taradix/.github/actions/setup-uv-env@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
+        uses: taradix/.github/actions/setup-uv-env@6e7950450782238fb3fb3c859ce784782fc6b796 # v5
         with:
           python-version: "3.15"
           working-directory: firmware
