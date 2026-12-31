@@ -7,17 +7,20 @@ on:
   workflow_call:
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       # The commit date, so a re-run keeps the version. Boards install any version that differs.
       - name: Compute version
@@ -26,6 +29,8 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     needs: version
     strategy:
       matrix:
@@ -36,7 +41,9 @@ jobs:
         working-directory: firmware
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up firmware environment
         uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
@@ -54,7 +61,7 @@ jobs:
           cp .pio/build/${{ matrix.env }}/firmware.bin "dist/tarameteo-${{ matrix.env }}-$version.bin"
 
       - name: Upload image
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: firmware-image-${{ matrix.env }}
           path: firmware/dist/*.bin
@@ -62,20 +69,23 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     environment: firmware-release
+    permissions:
+      contents: write
     needs: [version, build]
     env:
       version: ${{ needs.version.outputs.version }}
     steps:
       # The public key, to check each signature before the boards do.
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: firmware/firmware-signing.pub.pem
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       # One folder per artifact, firmware-image-<env>, which names the board below.
       - name: Download images
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: firmware-image-*
           path: dist
