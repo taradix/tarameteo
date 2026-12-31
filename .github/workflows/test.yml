@@ -220,11 +220,13 @@ jobs:
           filters: |
             server:
               - backend/**
+              - blackbox_exporter/**
               - borgmatic/**
               - frontend/**
               - ca/**
               - mosquitto/**
               - nginx/**
+              - prometheus/**
               - taracert
               - compose.yml
               - compose.prod.yml
