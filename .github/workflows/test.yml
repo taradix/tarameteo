@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened]
+  schedule:
+    - cron: "30 13 * * 1"
 
 permissions: {}
 
@@ -40,13 +42,13 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       - name: Set up backend environment
-        uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        uses: taradix/.github/actions/setup-uv-env@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
         with:
           extras: check
           working-directory: backend
 
       - name: Set up firmware environment
-        uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        uses: taradix/.github/actions/setup-uv-env@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
         with:
           working-directory: firmware
 
@@ -64,7 +66,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        uses: taradix/.github/actions/setup-uv-env@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
         with:
           working-directory: firmware
 
@@ -107,10 +109,12 @@ jobs:
           persist-credentials: false
 
       - name: Build images
-        uses: taradix/.github/actions/build-images@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        uses: taradix/.github/actions/build-images@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
+        with:
+          no-cache: ${{ github.event_name == 'schedule' }}
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        uses: taradix/.github/actions/setup-uv-env@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
         with:
           extras: test
           working-directory: backend
@@ -124,8 +128,8 @@ jobs:
         run: make coverage
 
       - name: Push images
-        if: github.event_name == 'push'
-        uses: taradix/.github/actions/push-images@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        if: github.event_name != 'pull_request'
+        uses: taradix/.github/actions/push-images@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
 
       - name: Upload HTML report on failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -188,12 +192,12 @@ jobs:
   # server-deploy. A failed job leaves them for a re-run, and cleanup-images
   # deletes them after 30 days, GitHub's re-run window.
   promote:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     needs: [check, firmware-test, backend-test, frontend-test, android-test]
     permissions:
       contents: read
       packages: write
-    uses: taradix/.github/.github/workflows/promote-images.yml@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+    uses: taradix/.github/.github/workflows/promote-images.yml@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
     with:
       from: ${{ github.sha }}-candidate
 
@@ -223,7 +227,7 @@ jobs:
               - android/**
 
   server-deploy:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     needs: [check, firmware-test, backend-test, frontend-test, android-test, promote]
     permissions:
       contents: read
@@ -255,7 +259,7 @@ jobs:
     secrets: inherit # zizmor: ignore[secrets-inherit]
 
   security-scan:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     needs: promote
     permissions:
       contents: read
