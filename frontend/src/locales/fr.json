@@ -9,6 +9,9 @@
     "rain": "Pluie",
     "snow": "Neige"
   },
+  "app": {
+    "error": "Une erreur est survenue. Veuillez recharger la page."
+  },
   "dashboard": {
     "title": "Tableau de bord météo",
     "timezone": "Fuseau horaire : {{timezone}}",

@@ -9,6 +9,9 @@
     "rain": "Rain",
     "snow": "Snow"
   },
+  "app": {
+    "error": "Something went wrong. Please reload the page."
+  },
   "dashboard": {
     "title": "Weather dashboard",
     "timezone": "Timezone: {{timezone}}",
