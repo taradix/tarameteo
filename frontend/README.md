@@ -1,10 +1,8 @@
-Frontend
-========
+# Frontend
 
 React 19 + Vite 8 + Tailwind 4 dashboard for TaraMeteo.
 
-Stack
------
+## Stack
 
 - TanStack Query for server state; live ranges stream readings over SSE.
 - nuqs for URL-as-source-of-truth for dashboard state (sensors, date range).
@@ -12,21 +10,19 @@ Stack
 - openapi-typescript for generated API types.
 - Vitest + happy-dom + @testing-library/react for tests.
 
-Local development
------------------
+## Local development
 
-.. code-block:: shell
+```shell
+make setup        # install deps
+make test         # run vitest
+npm run dev       # start dev server on :5173 (proxies /api to localhost:80)
+```
 
-   make setup        # install deps
-   make test         # run vitest
-   npm run dev       # start dev server on :5173 (proxies /api to localhost:80)
+## Type generation
 
-Type generation
----------------
-
-``src/api-types.ts`` is generated from ``../backend/openapi.json``; after the
+`src/api-types.ts` is generated from `../backend/openapi.json`; after the
 backend schema changes, run:
 
-.. code-block:: shell
-
-   npm run openapi
+```shell
+npm run openapi
+```
