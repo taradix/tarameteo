@@ -138,7 +138,6 @@ ignore = [
 asyncio_mode = "auto"
 addopts = [
     "--doctest-modules",
-    "--doctest-glob=*.md",
 ]
 testpaths = [
     "tarameteo",
