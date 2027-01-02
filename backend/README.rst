@@ -1,4 +1,0 @@
-TaraMeteo Backend
-=================
-
-TODO

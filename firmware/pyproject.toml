@@ -5,7 +5,7 @@ description = "Weather station firmware"
 authors = [
     {name = "Marc Tardif", email = "marc@taram.ca"}
 ]
-readme = "README.rst"
+readme = "README.md"
 requires-python = ">=3.15,<4.0"
 dependencies = [
     "bleak (>=3.1.0,<3.2.0)",
